@@ -4,7 +4,8 @@ Reads HWiNFO64's shared memory and publishes the values as hardware-agnostic Sim
 (`DDSystemInfoPlugin.CPU.Temperature`, `DDSystemInfoPlugin.GPU.HotSpot`, ...), so a dashboard works on any PC
 without model names in its bindings. Built for `DevilDogTG/SimHub.Dashboard.SystemMonitor`.
 
-> Work in progress: only `DDSystemInfoPlugin.Status.Connected` is published so far.
+Every HWiNFO-backed key (CPU, GPU, VRAM, RAM, FPS) is listed in
+`src/DevDogs.SystemInfo.Core/Publishing/PublishedProperties.cs`; values are `null` while HWiNFO is not running.
 
 ## Requirements
 
