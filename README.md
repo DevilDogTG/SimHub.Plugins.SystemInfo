@@ -17,6 +17,18 @@ without model names in its bindings. Built for `DevilDogTG/SimHub.Dashboard.Syst
 | Property | Type | Meaning |
 |---|---|---|
 | `DDSystemInfoPlugin.Status.Connected` | bool | HWiNFO is running and publishing shared memory |
+| `DDSystemInfoPlugin.Process.<name>.Running` | bool | A process with that name runs, for each watched name (default `obs64`) |
+
+## Watched processes
+
+The plugin's page in SimHub (left menu **System Info**) holds the list of process names to watch: names without
+`.exe`, separated by commas or new lines, matched case-insensitively. Each publishes
+`DDSystemInfoPlugin.Process.<name>.Running`, for example `DDSystemInfoPlugin.Process.obs64.Running` for OBS Studio.
+Processes are checked every 2 seconds on a background timer, never per frame. **Apply** saves the list and publishes
+new names at once; a removed name keeps its property (always false) until SimHub restarts.
+
+The list is saved in SimHub's `PluginsData\Common\DDSystemInfoPlugin.Settings.json` as `WatchedProcesses`
+(one string, for example `"obs64, Discord"`).
 
 ## Build
 
