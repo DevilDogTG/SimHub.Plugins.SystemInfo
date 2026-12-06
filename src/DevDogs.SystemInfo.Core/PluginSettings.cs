@@ -3,8 +3,8 @@ using DevDogs.SystemInfo.Processes;
 namespace DevDogs.SystemInfo;
 
 /// <summary>
-/// User settings, persisted by SimHub under the key <c>DDSystemInfoPluginSettings</c>
-/// (<c>PluginsData\Common\DDSystemInfoPluginSettings.json</c>). Initialisers are the defaults for a new install.
+/// User settings, persisted by SimHub under the key <c>Settings</c>
+/// (<c>PluginsData\Common\DDSystemInfoPlugin.Settings.json</c>). Initialisers are the defaults for a new install.
 /// </summary>
 public sealed class PluginSettings
 {
