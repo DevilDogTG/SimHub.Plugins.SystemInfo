@@ -20,6 +20,23 @@ Every HWiNFO-backed key (CPU, GPU, VRAM, RAM, FPS) is listed in
 | `DDSystemInfoPlugin.Status.Connected` | bool | HWiNFO is running and publishing shared memory |
 | `DDSystemInfoPlugin.Process.<name>.Running` | bool | A process with that name runs, for each watched name (default `obs64`) |
 
+## Updates and the System Monitor dashboard
+
+The plugin's page (left menu **System Info**) checks GitHub for a newer release of the plugin and of the
+[System Monitor](https://github.com/DevilDogTG/SimHub.Dashboard.SystemMonitor) dashboard. It checks the first time
+the page opens in a SimHub session (*Check for updates when this page opens*, on by default) and when you click
+**Check now**. Nothing is installed until you click.
+
+- **Plugin:** **Install** downloads the release zip, checks it against GitHub's SHA-256, and replaces the plugin files.
+  SimHub keeps running the old version until you click **Restart SimHub**.
+- **Dashboard:** when System Monitor is missing, the page offers to install it (**Not now** hides that offer from
+  automatic checks). When a newer version is out, it offers **Update**. The copy you had is kept as
+  `DashTemplates\System Monitor_<date>_<time>.zip`, and SimHub shows the new dashboard at once. Only fonts it adds to
+  `DashFonts` need a restart.
+- **Update channel:** *Stable* offers releases only. *Pre-release* also offers dev builds (`-dev.N`) of both.
+
+Version 1.0.0 has no updater: install 1.1.0 by hand once. Design: [ADR-0004](docs/adr/ADR-0004-update-plugin-and-dashboard-from-github-releases.md).
+
 ## Watched processes
 
 The plugin's page in SimHub (left menu **System Info**) holds the list of process names to watch: names without
@@ -48,6 +65,18 @@ dotnet build src/DevDogs.SystemInfo -c Release -p:DeployToSimHub=true
 ```
 
 On the next start SimHub asks whether to enable the new plugin.
+
+## Releasing
+
+The page installs only what matches ADR-0004, so every release must:
+
+1. Bump `<Version>` in `Directory.Build.props`.
+2. Build the package with `./build/New-ReleasePackage.ps1`. It writes `artifacts/DevDogs.SystemInfo-v<version>.zip`
+   with the two DLLs at its root.
+3. Tag `v<version>` and attach that zip unchanged: `gh release create v<version> --verify-tag <zip>`. A dev build is
+   tagged `v<version>-dev.N` and published with `--prerelease`.
+
+A release that adds a file to the zip needs its name in `UpdatePackage.AllowedFiles` in the release before it.
 
 ## Sensor dumps (help with other hardware)
 
