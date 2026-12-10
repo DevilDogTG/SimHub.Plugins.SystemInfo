@@ -25,7 +25,8 @@ ADR-0011 it reads `channel.json` files in a packages repository. This plugin is 
 
 ## Decision
 Option B, installed on the user's click. The owner chose it on 2026-12-10. The code is ported from TruckSimulator (Core
-`Updates/` and `Dashboards/`, tested; the page is `UI/UpdatesControl`).
+`Updates/` and `Dashboards/`, tested; the page is the UPDATES section of `UI/SettingsControl`, code in
+`UI/SettingsControl.Updates.cs`).
 
 - **When it checks:** the first time the page opens in a SimHub session (setting `CheckForUpdates`, on by default,
   because the check sends the user's IP address to GitHub) and on **Check now**. Only the page shows the result.
