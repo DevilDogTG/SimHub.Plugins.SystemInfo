@@ -6,12 +6,12 @@
   <!-- The layout of the TruckSimulator plugin's page (its UI/SettingsControl.xaml), without its tabs: SimHub's own
        controls, a version line and update notices on top, foldable sections, every row's label in a 248 px column. -->
   <UserControl.Resources>
-    <!-- The frame of an update notice on the bar above the sections. -->
+    <!-- The frame of an update notice on the bar above the sections: SimHub's toggle green at half opacity. -->
     <Style x:Key="UpdateNoticeFrame" TargetType="Border">
       <Setter Property="Margin" Value="0,8,0,0" />
       <Setter Property="Padding" Value="10,6" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="BorderBrush" Value="#80FFA000" />
+      <Setter Property="BorderBrush" Value="#8051D366" />
       <Setter Property="CornerRadius" Value="3" />
     </Style>
   </UserControl.Resources>
