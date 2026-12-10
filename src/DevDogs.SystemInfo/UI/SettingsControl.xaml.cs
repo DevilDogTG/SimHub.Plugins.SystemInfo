@@ -7,7 +7,7 @@ using DevDogs.SystemInfo.Processes;
 
 namespace DevDogs.SystemInfo.UI;
 
-/// <summary>The plugin's page in SimHub: the watched-process list and the live state of each.</summary>
+/// <summary>The plugin's page in SimHub: updates, the watched-process list and the live state of each.</summary>
 public partial class SettingsControl : UserControl
 {
     private readonly ProcessWatcher _watcher;
@@ -21,7 +21,8 @@ public partial class SettingsControl : UserControl
     /// <param name="apply">Saves a new list and starts watching it.</param>
     /// <param name="prefix">Property prefix, <c>DDSystemInfoPlugin.</c>.</param>
     /// <param name="version">Plugin version to show.</param>
-    internal SettingsControl(ProcessWatcher watcher, Func<string> currentList, Action<string> apply, string prefix, string version)
+    /// <param name="updates">The Updates block.</param>
+    internal SettingsControl(ProcessWatcher watcher, Func<string> currentList, Action<string> apply, string prefix, string version, UpdatesControl updates)
     {
         InitializeComponent();
         _watcher = watcher;
@@ -29,6 +30,7 @@ public partial class SettingsControl : UserControl
         _apply = apply;
         _prefix = prefix;
         VersionText.Text = "Version " + version;
+        UpdatesHost.Content = updates;
         ProcessesBox.Text = currentList();
         _refresh.Tick += (_, _) => RefreshStatus();
     }
