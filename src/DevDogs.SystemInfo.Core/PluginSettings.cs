@@ -24,4 +24,10 @@ public sealed class PluginSettings
 
     /// <summary>Offer to install the System Monitor dashboard when it is missing; "Not now" turns it off.</summary>
     public bool SuggestSystemMonitor { get; set; } = true;
+
+    /// <summary>Whether the WATCHED PROCESSES section of the settings page is unfolded.</summary>
+    public bool ProcessesSectionExpanded { get; set; } = true;
+
+    /// <summary>Whether the UPDATES section of the settings page is unfolded.</summary>
+    public bool UpdatesSectionExpanded { get; set; } = true;
 }

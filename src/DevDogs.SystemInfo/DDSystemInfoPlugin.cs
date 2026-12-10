@@ -93,13 +93,12 @@ public sealed class DDSystemInfoPlugin : IPlugin, IWPFSettingsV2
             ApplyWatchedProcesses,
             GetType().Name + ".",
             Version,
-            new UpdatesControl(
-                SharedUpdater.Value,
-                SharedDashboardUpdater.Value,
-                Settings,
-                () => this.SaveCommonSettings(SettingsKey, Settings),
-                RestartSimHub,
-                () => Interlocked.Exchange(ref _autoChecked, 1) == 0));
+            Settings,
+            () => this.SaveCommonSettings(SettingsKey, Settings),
+            SharedUpdater.Value,
+            SharedDashboardUpdater.Value,
+            RestartSimHub,
+            () => Interlocked.Exchange(ref _autoChecked, 1) == 0);
 
     /// <summary>Saves a new watched-process list and publishes properties for names not seen before.</summary>
     private void ApplyWatchedProcesses(string list)

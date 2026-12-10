@@ -1,0 +1,261 @@
+using System;
+using System.Diagnostics;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using DevDogs.SystemInfo.Dashboards;
+using DevDogs.SystemInfo.Updates;
+
+namespace DevDogs.SystemInfo.UI;
+
+/// <summary>
+/// The UPDATES section and the notices above it (docs/adr/ADR-0004): the plugin's own update and the System
+/// Monitor dashboard's install or update, on one channel setting.
+/// </summary>
+public partial class SettingsControl
+{
+    private const string DashName = "System Monitor";
+
+    private const string DashDescription =
+        "A SimHub dashboard made for this plugin: CPU, GPU and memory load, temperatures, clocks, fans and FPS at a glance. "
+        + "Installs into SimHub's dashboards from its GitHub releases.";
+
+    private readonly Updater? _updater;
+    private readonly DashboardUpdater? _dashboard;
+    private readonly PluginSettings _settings;
+    private readonly Action _save;
+    private readonly Func<bool> _restart;
+    private readonly Func<bool> _claimAutoCheck;
+    private readonly DispatcherTimer _presenceTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private DashboardPresence _presence = DashboardPresence.Missing;
+    private bool _loading;
+
+    private UpdateChannel Channel => _settings.UpdateChannel;
+
+    private void LoadUpdates()
+    {
+        _loading = true;
+        AutoCheckBox.IsChecked = _settings.CheckForUpdates;
+        ChannelBox.SelectedIndex = _settings.UpdateChannel == UpdateChannel.PreRelease ? 1 : 0;
+        _loading = false;
+
+        if (_updater is not null) _updater.StatusChanged += OnStatusChanged;
+        if (_dashboard is not null) _dashboard.StatusChanged += OnStatusChanged;
+        _presenceTimer.Start(); // the user can install, remove or edit the dashboard while the page is open
+        RefreshUpdates();
+
+        if (_settings.CheckForUpdates && _claimAutoCheck())
+            Check(manual: false);
+    }
+
+    private void UnloadUpdates()
+    {
+        _presenceTimer.Stop();
+        if (_updater is not null) _updater.StatusChanged -= OnStatusChanged;
+        if (_dashboard is not null) _dashboard.StatusChanged -= OnStatusChanged;
+    }
+
+    private void OnStatusChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(new Action(RefreshUpdates));
+
+    private void Check(bool manual)
+    {
+        _ = _updater?.CheckAsync(Channel, manual);
+        _ = _dashboard?.CheckAsync(Channel, manual);
+    }
+
+    private void AutoCheck_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.CheckForUpdates = AutoCheckBox.IsChecked == true;
+        _save();
+    }
+
+    private void Channel_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        var channel = ChannelBox.SelectedIndex == 1 ? UpdateChannel.PreRelease : UpdateChannel.Stable;
+        if (channel == _settings.UpdateChannel) return;
+        _settings.UpdateChannel = channel;
+        _save();
+
+        // Once checked in this session, check again so the notices always match the setting.
+        if (_updater?.Status.Stage is not (null or UpdateStage.Idle) || _dashboard?.Status.Stage is not (null or UpdateStage.Idle))
+            Check(manual: true);
+    }
+
+    private void Check_Click(object sender, RoutedEventArgs e) => Check(manual: true);
+
+    private void PluginInstall_Click(object sender, RoutedEventArgs e) => _ = _updater?.InstallAsync();
+
+    private void DashInstall_Click(object sender, RoutedEventArgs e) => _ = _dashboard?.InstallAsync(Channel);
+
+    private void DashNotNow_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.SuggestSystemMonitor = false;
+        _save();
+        RefreshUpdates();
+    }
+
+    private void Restart_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_restart())
+            RestartNote.Visibility = Visibility.Visible;
+    }
+
+    private void PluginNotes_Click(object sender, RoutedEventArgs e) => Open(_updater?.Status.Release?.PageUrl);
+
+    private void DashNotes_Click(object sender, RoutedEventArgs e) => Open(_dashboard?.Status.Release?.PageUrl);
+
+    private static void Open(Uri? url)
+    {
+        if (url is null) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            SimHub.Logging.Current.Warn($"DevDogs System Info: could not open {url}: {ex.Message}");
+        }
+    }
+
+    private void RefreshUpdates()
+    {
+        var busy = IsBusy(_updater?.Status.Stage) || IsBusy(_dashboard?.Status.Stage);
+        CheckButton.IsEnabled = !busy && (_updater is not null || _dashboard is not null);
+        ChannelBox.IsEnabled = !busy;
+        RefreshPlugin();
+        RefreshDashboard();
+    }
+
+    /// <summary>The plugin's notice, in its block and, when there is something to act on, on the bar.</summary>
+    private void RefreshPlugin()
+    {
+        if (_updater is null)
+        {
+            Show(PluginNotice, "Update checks are off: this build's version is not X.Y.Z.");
+            PluginActions.Visibility = Visibility.Collapsed;
+            PluginNoticePanel.Visibility = Visibility.Visible;
+            PluginBar.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var status = _updater.Status;
+        var text = UpdateNotice.Text(status);
+        Show(PluginNotice, text);
+        PluginNoticePanel.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
+
+        var installable = status.Stage is UpdateStage.Available or UpdateStage.InstallFailed
+            && status.Release is not null && status.CannotInstallReason is null;
+        var restart = status.Stage == UpdateStage.Installed;
+        var link = status.Release?.PageUrl is not null
+            && status.Stage is UpdateStage.Available or UpdateStage.Installing or UpdateStage.Installed or UpdateStage.InstallFailed;
+        var linkText = status.Stage == UpdateStage.InstallFailed || status.CannotInstallReason is not null ? "Release page" : "What's new";
+
+        Show(PluginInstallButton, installable);
+        Show(PluginRestartButton, restart);
+        Show(PluginNotesLink, link);
+        PluginNotesLinkText.Text = linkText;
+        ShowIfAny(PluginActions);
+
+        var onBar = text is not null && IsActionable(status.Stage);
+        PluginBar.Visibility = onBar ? Visibility.Visible : Visibility.Collapsed;
+        PluginBarText.Text = onBar ? "System Info: " + text : "";
+        Show(PluginBarInstallButton, installable);
+        Show(PluginBarRestartButton, restart);
+        Show(PluginBarLink, link);
+        PluginBarLinkText.Text = linkText;
+    }
+
+    /// <summary>
+    /// The dashboard's sub-section: its block once installed, the install card while missing, a line when its folder is
+    /// linked; and its notice on the bar when an installed copy has an update.
+    /// </summary>
+    private void RefreshDashboard()
+    {
+        if (_dashboard is null)
+        {
+            DashBlock.Visibility = Visibility.Collapsed;
+            DashBar.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        _presence = _dashboard.Presence();
+        DashBlock.Visibility = Visibility.Visible;
+        DashBlock.Title = _presence.Version is { } version ? $"{DashName} {version}" : DashName;
+        Show(DashInstalledPanel, _presence.Kind == DashboardPresenceKind.Installed);
+        Show(DashCardPanel, _presence.Kind == DashboardPresenceKind.Missing);
+        Show(DashLinkedText, _presence.Kind == DashboardPresenceKind.Linked);
+
+        var status = _dashboard.Status;
+        var current = DashboardNotice.IsCurrent(status, _presence);
+        var text = current ? DashboardNotice.Text(status) : null;
+        var installable = current && status.Stage is UpdateStage.Available or UpdateStage.InstallFailed
+            && status.Release is not null && status.Release.CannotInstallReason is null
+            && _presence.Kind != DashboardPresenceKind.Linked;
+        var restart = current && DashboardNotice.NeedsRestart(status);
+        var link = current && status.Release?.PageUrl is not null
+            && status.Stage is UpdateStage.Available or UpdateStage.Installing or UpdateStage.Installed or UpdateStage.InstallFailed;
+        var linkText = status.Stage == UpdateStage.InstallFailed || status.Release?.CannotInstallReason is not null
+            ? "Release page"
+            : "What's new";
+
+        // installed: the notice beside "Update settings"
+        Show(DashNotice, text);
+        Show(DashInstallButton, installable);
+        Show(DashRestartButton, restart);
+        Show(DashNotesLink, link);
+        DashNotesLinkText.Text = linkText;
+        ShowIfAny(DashActions);
+        DashNoticePanel.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
+
+        // missing: the install card. "Not now" hides the offer of a first install until the user checks by hand.
+        var declined = !_settings.SuggestSystemMonitor && !status.Manual;
+        if (declined && status.Stage is not (UpdateStage.Installing or UpdateStage.InstallFailed))
+        {
+            DashCardText.Text = "Not installed. Check now offers it again.";
+            DashCardText.Opacity = 0.7;
+            DashCardActions.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            DashCardText.Text = text ?? DashDescription;
+            DashCardText.Opacity = 1;
+            DashCardInstallButton.Content = status.Stage == UpdateStage.InstallFailed ? "Try again" : "Install " + DashName;
+            Show(DashCardInstallButton, installable);
+            Show(DashNotNowButton, installable && status.Stage == UpdateStage.Available && _settings.SuggestSystemMonitor);
+            Show(DashCardNotesLink, link);
+            DashCardNotesLinkText.Text = linkText;
+            ShowIfAny(DashCardActions);
+        }
+
+        var onBar = text is not null && _presence.Kind == DashboardPresenceKind.Installed && !status.IsFirstInstall
+            && IsActionable(status.Stage);
+        DashBar.Visibility = onBar ? Visibility.Visible : Visibility.Collapsed;
+        DashBarText.Text = onBar ? $"{DashName} dashboard: {text}" : "";
+        Show(DashBarInstallButton, installable);
+        Show(DashBarRestartButton, restart);
+        Show(DashBarLink, link);
+        DashBarLinkText.Text = linkText;
+    }
+
+    private static bool IsBusy(UpdateStage? stage) => stage is UpdateStage.Checking or UpdateStage.Installing;
+
+    /// <summary>Stages the bar shows: a release to install, one installing or installed, a failed install.</summary>
+    private static bool IsActionable(UpdateStage stage) =>
+        stage is UpdateStage.Available or UpdateStage.Installing or UpdateStage.Installed or UpdateStage.InstallFailed;
+
+    private static void Show(TextBlock block, string? text)
+    {
+        block.Text = text ?? "";
+        block.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private static void Show(UIElement element, bool visible) =>
+        element.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+
+    private static void ShowIfAny(Panel panel) =>
+        panel.Visibility = panel.Children.Cast<UIElement>().Any(c => c.Visibility == Visibility.Visible)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+}
