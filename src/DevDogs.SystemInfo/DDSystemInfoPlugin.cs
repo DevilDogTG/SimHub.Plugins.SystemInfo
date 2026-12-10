@@ -1,14 +1,18 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Windows.Controls;
 using System.Windows.Media;
+using DevDogs.SystemInfo.Dashboards;
 using DevDogs.SystemInfo.Hwinfo;
 using DevDogs.SystemInfo.Matching;
 using DevDogs.SystemInfo.Processes;
 using DevDogs.SystemInfo.Publishing;
 using DevDogs.SystemInfo.UI;
+using DevDogs.SystemInfo.Updates;
 using SimHub.Plugins;
 
 namespace DevDogs.SystemInfo;
@@ -31,6 +35,18 @@ public sealed class DDSystemInfoPlugin : IPlugin, IWPFSettingsV2
     private static readonly TimeSpan ReadInterval = TimeSpan.FromMilliseconds(250);
 
     private static readonly IReadOnlyDictionary<string, ReadingSelector> NoOverrides = new Dictionary<string, ReadingSelector>();
+
+    /// <summary>
+    /// The plugin's updater, one per SimHub session (ADR-0004): the plugin instance a game switch creates must show the
+    /// same state and cannot install twice.
+    /// </summary>
+    private static readonly Lazy<Updater?> SharedUpdater = new(CreateUpdater);
+
+    /// <summary>The System Monitor dashboard's updater, one per SimHub session.</summary>
+    private static readonly Lazy<DashboardUpdater?> SharedDashboardUpdater = new(CreateDashboardUpdater);
+
+    /// <summary>1 once the page has checked for updates by itself in this SimHub session.</summary>
+    private static int _autoChecked;
 
     private readonly ProcessWatcher _processes = new(new SystemProcessProbe());
     private SystemInfoMonitor? _monitor;
@@ -63,6 +79,7 @@ public sealed class DDSystemInfoPlugin : IPlugin, IWPFSettingsV2
         _timer = new Timer(_ => Poll(), null, TimeSpan.Zero, ReadInterval);
 
         Settings = this.ReadCommonSettings(SettingsKey, () => new PluginSettings());
+        RemoveUpdateLeftovers();
         _processes.ProbeFailed += (name, ex) =>
             SimHub.Logging.Current.Warn($"DevDogs System Info: checking process '{name}' failed", ex);
         AttachProcessProperties(_processes.Watch(Settings.WatchedProcesses));
@@ -70,7 +87,19 @@ public sealed class DDSystemInfoPlugin : IPlugin, IWPFSettingsV2
     }
 
     public Control GetWPFSettingsControl(PluginManager pluginManager) =>
-        new SettingsControl(_processes, () => Settings.WatchedProcesses, ApplyWatchedProcesses, GetType().Name + ".", Version);
+        new SettingsControl(
+            _processes,
+            () => Settings.WatchedProcesses,
+            ApplyWatchedProcesses,
+            GetType().Name + ".",
+            Version,
+            new UpdatesControl(
+                SharedUpdater.Value,
+                SharedDashboardUpdater.Value,
+                Settings,
+                () => this.SaveCommonSettings(SettingsKey, Settings),
+                RestartSimHub,
+                () => Interlocked.Exchange(ref _autoChecked, 1) == 0));
 
     /// <summary>Saves a new watched-process list and publishes properties for names not seen before.</summary>
     private void ApplyWatchedProcesses(string list)
@@ -99,6 +128,92 @@ public sealed class DDSystemInfoPlugin : IPlugin, IWPFSettingsV2
     private static string Version =>
         typeof(DDSystemInfoPlugin).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
         ?? "unknown";
+
+    /// <summary>The folder SimHub loaded this plugin from (its install folder): updates replace the files there.</summary>
+    private static string PluginFolder => Path.GetDirectoryName(typeof(DDSystemInfoPlugin).Assembly.Location) ?? "";
+
+    private static Updater? CreateUpdater()
+    {
+        if (!SemanticVersion.TryParse(Version, out var installed) || PluginFolder.Length == 0)
+        {
+            SimHub.Logging.Current.Warn($"DevDogs System Info: version '{Version}' or folder '{PluginFolder}' unusable; update checks are off");
+            return null;
+        }
+
+        var updater = Updater.ForGitHub(installed!, PluginFolder);
+        updater.StatusChanged += (_, _) => Log("update", updater.Status.Stage, updater.Status.Channel, updater.Status.Release, updater.Status.Error);
+        return updater;
+    }
+
+    private static DashboardUpdater? CreateDashboardUpdater()
+    {
+        if (!SemanticVersion.TryParse(Version, out var installed) || PluginFolder.Length == 0)
+        {
+            return null;
+        }
+
+        var updater = DashboardUpdater.ForGitHub(DashboardProduct.SystemMonitor, PluginFolder, installed!);
+        updater.StatusChanged += (_, _) =>
+        {
+            var s = updater.Status;
+            Log(updater.Product.Name + " dashboard", s.Stage, s.Channel, s.Release,
+                s.Error ?? s.Result?.FontsError,
+                (s.Result?.Backup is { } backup ? $", previous copy in {backup}" : "")
+                + (s.Result?.FontsAdded is { Count: > 0 } fonts ? $", fonts added: {string.Join(", ", fonts)}" : ""));
+        };
+        return updater;
+    }
+
+    /// <summary>Logs a check's or an install's outcome; checks and installs in progress are not logged.</summary>
+    private static void Log(string what, UpdateStage stage, UpdateChannel channel, ReleaseInfo? release, string? error, string extra = "")
+    {
+        if (stage is UpdateStage.Idle or UpdateStage.Checking or UpdateStage.Installing) return;
+        var message = $"DevDogs System Info: {what} ({channel}): {stage}"
+            + (release is not null ? $" {release.Version}" : "") + extra + (error is not null ? $": {error}" : "");
+        if (stage is UpdateStage.CheckFailed or UpdateStage.InstallFailed) SimHub.Logging.Current.Warn(message);
+        else SimHub.Logging.Current.Info(message);
+    }
+
+    /// <summary>Deletes what the last update replaced (no longer loaded after the restart) and interrupted dashboard installs.</summary>
+    private static void RemoveUpdateLeftovers()
+    {
+        if (PluginFolder.Length == 0) return;
+        try
+        {
+            var files = PluginFileSwap.RemoveLeftovers(PluginFolder);
+            if (files > 0)
+                SimHub.Logging.Current.Info($"DevDogs System Info: removed {files} files the last update replaced");
+            var folders = DashboardInstall.RemoveLeftovers(
+                Path.Combine(PluginFolder, DashboardInstall.TemplatesFolderName), DashboardProduct.SystemMonitor);
+            if (folders > 0)
+                SimHub.Logging.Current.Info($"DevDogs System Info: removed {folders} folders an interrupted dashboard install left");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            SimHub.Logging.Current.Warn($"DevDogs System Info: could not look for files the last update replaced: {ex.Message}");
+        }
+    }
+
+    /// <summary>Asks SimHub to exit and start again; <see langword="false"/> when this SimHub cannot do that for a plugin.</summary>
+    private bool RestartSimHub()
+    {
+        try
+        {
+            RequestRestart(PluginManager);
+            return true;
+        }
+        catch (MissingMethodException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Calls <c>PluginManager.RequestApplicationExit(true)</c>. In its own method so a SimHub without it fails with
+    /// <see cref="MissingMethodException"/> when this method is compiled, which <see cref="RestartSimHub"/> catches.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void RequestRestart(PluginManager pluginManager) => pluginManager.RequestApplicationExit(true);
 
     public void End(PluginManager pluginManager)
     {

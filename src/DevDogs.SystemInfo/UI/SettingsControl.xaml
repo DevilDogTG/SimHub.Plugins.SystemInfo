@@ -7,6 +7,8 @@
       <TextBlock Text="DEVDOGS SYSTEM INFO" FontSize="16" FontWeight="Bold" />
       <TextBlock x:Name="VersionText" Margin="0,4,0,16" Opacity="0.7" />
 
+      <ContentControl x:Name="UpdatesHost" Margin="0,0,0,24" />
+
       <TextBlock Text="Watched processes" FontWeight="Bold" />
       <TextBlock Margin="0,4,0,8" TextWrapping="Wrap" Opacity="0.8">
         Process names without .exe, separated by commas or new lines (for example obs64). Each one publishes
