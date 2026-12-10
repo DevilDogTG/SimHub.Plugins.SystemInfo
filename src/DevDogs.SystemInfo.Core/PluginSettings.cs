@@ -1,4 +1,5 @@
 using DevDogs.SystemInfo.Processes;
+using DevDogs.SystemInfo.Updates;
 
 namespace DevDogs.SystemInfo;
 
@@ -14,4 +15,13 @@ public sealed class PluginSettings
     /// initialised list, which would add the default again on every load.
     /// </summary>
     public string WatchedProcesses { get; set; } = ProcessNames.Default;
+
+    /// <summary>Check GitHub for a newer plugin and dashboard the first time the page opens in a SimHub session (ADR-0004).</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
+    /// <summary>Which releases the page offers, for the plugin and the System Monitor dashboard alike.</summary>
+    public UpdateChannel UpdateChannel { get; set; } = UpdateChannel.Stable;
+
+    /// <summary>Offer to install the System Monitor dashboard when it is missing; "Not now" turns it off.</summary>
+    public bool SuggestSystemMonitor { get; set; } = true;
 }
