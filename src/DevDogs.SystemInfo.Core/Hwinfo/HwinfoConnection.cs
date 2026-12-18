@@ -77,7 +77,7 @@ public sealed class HwinfoConnection : IDisposable
 
     public void Dispose() => Close();
 
-    private static Func<TimeSpan> StopwatchClock()
+    internal static Func<TimeSpan> StopwatchClock()
     {
         var stopwatch = Stopwatch.StartNew();
         return () => stopwatch.Elapsed;
