@@ -35,6 +35,10 @@ public class SensorResolverTests
     [InlineData("RAM.Clock", "Memory Timings", "Memory Clock")]
     [InlineData("FPS.Current", "RTSS", "Framerate")]
     [InlineData("FPS.Low1", "RTSS", "Framerate 1% Low")]
+    [InlineData("Disk.1.Activity", "Drive: EDILOCA EN705 1TB (SERIAL) [C:]", "Total Activity")]
+    [InlineData("Disk.1.ReadRate", "Drive: EDILOCA EN705 1TB (SERIAL) [C:]", "Read Rate")]
+    [InlineData("Disk.2.WriteRate", "Drive: BBR2TBNV3A (SERIAL) [D:]", "Write Rate")]
+    [InlineData("Disk.3.Activity", "Drive: EDILOCA EN600Pro 2TB (SERIAL) [D:]", "Total Activity")]
     public void Owner_pc_binds_each_property_to_the_expected_reading(string key, string sensor, string label)
     {
         var property = Resolve(Fixture.IntelAmdGpu).Properties[key];
@@ -46,11 +50,39 @@ public class SensorResolverTests
     }
 
     [Fact]
-    public void Owner_pc_resolves_every_built_in_property()
+    public void Owner_pc_resolves_every_built_in_property_but_the_fourth_drive_slot()
     {
         var unresolved = Resolve(Fixture.IntelAmdGpu).Properties.Values.Where(p => !p.IsResolved).Select(p => p.Rule.Key);
 
-        Assert.Empty(unresolved);
+        Assert.Equal(["Disk.4.Activity", "Disk.4.ReadRate", "Disk.4.WriteRate"], unresolved);
+    }
+
+    [Theory]
+    [InlineData("Disk.ReadRate", "Read Rate")]
+    [InlineData("Disk.WriteRate", "Write Rate")]
+    public void Disk_rates_add_up_the_three_physical_drives(string key, string label)
+    {
+        var snapshot = Fixture.IntelAmdGpu;
+        var resolution = Resolve(snapshot);
+        var physical = snapshot.Sensors.Where(s => s.Name.StartsWith("Drive: ") && !s.Name.Contains("Virtual")).Select(s => s.Index).ToList();
+
+        Assert.Equal(3, resolution.Properties[key].Readings.Count);
+        Assert.Equal(
+            snapshot.Readings.Where(r => physical.Contains(r.SensorIndex) && r.Label == label).Sum(r => r.Value),
+            Value(resolution, snapshot, key)!.Value, precision: 9);
+    }
+
+    [Theory]
+    [InlineData("Network.Download", "Current DL rate")]
+    [InlineData("Network.Upload", "Current UP rate")]
+    public void Network_rates_add_up_both_adapters_in_megabits(string key, string label)
+    {
+        var snapshot = Fixture.IntelAmdGpu;
+        var resolution = Resolve(snapshot);
+        var kilobytes = snapshot.Readings.Where(r => r.Label == label).Sum(r => r.Value);
+
+        Assert.Equal(2, resolution.Properties[key].Readings.Count);
+        Assert.Equal(kilobytes * 1024 * 8 / 1_000_000, Value(resolution, snapshot, key)!.Value, precision: 9);
     }
 
     [Fact]

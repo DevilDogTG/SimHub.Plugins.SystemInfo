@@ -6,8 +6,9 @@ using DevDogs.SystemInfo.Matching;
 namespace DevDogs.SystemInfo.Publishing;
 
 /// <summary>
-/// The property contract dashboards bind to (<c>DDSystemInfoPlugin.&lt;key&gt;</c>). Units: °C, %, MHz, W, RPM, MB, FPS;
-/// <c>RAM.Speed</c> (live) and <c>RAM.RatedSpeed</c> are MT/s. Every value is <c>null</c> while HWiNFO is not connected or the hardware isn't found.
+/// The property contract dashboards bind to (<c>DDSystemInfoPlugin.&lt;key&gt;</c>). Units: °C, %, MHz, W, RPM, MB, FPS,
+/// MB/s (disk), Mbps (network); <c>RAM.Speed</c> (live) and <c>RAM.RatedSpeed</c> are MT/s. Every value is <c>null</c>
+/// while HWiNFO is not connected or the hardware isn't found.
 /// </summary>
 public static class PublishedProperties
 {
@@ -22,6 +23,13 @@ public static class PublishedProperties
     public const string RamRatedSpeed = "RAM.RatedSpeed";
     public const string RamSpec = "RAM.Spec";
     public const string RamDescription = "RAM.Description";
+    public const string DiskCount = "Disk.Count";
+
+    /// <summary>Drive letters of the n-th drive (1-based), e.g. <c>C:</c>; empty when it has none.</summary>
+    public static string DiskLetter(int n) => $"Disk.{n}.Letter";
+
+    /// <summary>Model of the n-th drive (1-based), serial dropped.</summary>
+    public static string DiskName(int n) => $"Disk.{n}.Name";
 
     /// <summary>Rule-backed values used only to derive others; not published themselves.</summary>
     private static readonly HashSet<string> Internal = ["RAM.Clock"];
@@ -30,7 +38,8 @@ public static class PublishedProperties
     public static IReadOnlyList<string> Keys { get; } =
         new[] { Connected, CpuName, GpuName }
             .Concat(BuiltInRules.All.Select(r => r.Key).Where(k => !Internal.Contains(k)))
-            .Concat([VramTotal, VramLoad, RamTotal, RamSpeed, RamType, RamRatedSpeed, RamSpec, RamDescription])
+            .Concat([VramTotal, VramLoad, RamTotal, RamSpeed, RamType, RamRatedSpeed, RamSpec, RamDescription, DiskCount])
+            .Concat(Enumerable.Range(1, BuiltInRules.DriveSlots).SelectMany(n => new[] { DiskLetter(n), DiskName(n) }))
             .ToList();
 
     /// <summary>Values for every key in <see cref="Keys"/>.</summary>
@@ -62,6 +71,14 @@ public static class PublishedProperties
         result[RamRatedSpeed] = hardware.RamRatedSpeedMts;
         result[RamSpec] = hardware.RamSpec;
         result[RamDescription] = hardware.RamDescription;
+
+        result[DiskCount] = resolution.Drives.Count;
+        for (var n = 1; n <= BuiltInRules.DriveSlots; n++)
+        {
+            var drive = n <= resolution.Drives.Count ? resolution.Drives[n - 1] : null;
+            result[DiskLetter(n)] = drive?.Letters;
+            result[DiskName(n)] = drive?.Model;
+        }
         return result;
     }
 }
