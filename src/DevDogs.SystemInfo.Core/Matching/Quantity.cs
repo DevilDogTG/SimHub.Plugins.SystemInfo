@@ -25,6 +25,12 @@ public enum Quantity
 
     /// <summary>FPS</summary>
     Framerate,
+
+    /// <summary>MB/s (drive read and write rates)</summary>
+    Throughput,
+
+    /// <summary>Mbps, 10^6 bit/s (network rates, ADR-0005)</summary>
+    Bitrate,
 }
 
 public static class Units
@@ -36,6 +42,13 @@ public static class Units
         (Quantity.Clock, "GHz") => value * 1000,
         (Quantity.Memory, "GB") => value * 1024,
         (Quantity.Memory, "KB") => value / 1024,
+        (Quantity.Throughput, "KB/s") => value / 1024,
+        (Quantity.Throughput, "GB/s") => value * 1024,
+        // HWiNFO's network KB is 1024 bytes (8.4375 KB/s = 8640 B/s); a megabit is 10^6 bits.
+        (Quantity.Bitrate, "KB/s") => value * 1024 * 8 / 1_000_000,
+        (Quantity.Bitrate, "MB/s") => value * 1024 * 1024 * 8 / 1_000_000,
+        (Quantity.Bitrate, "Kbps" or "Kbit/s") => value / 1000,
+        (Quantity.Bitrate, "Gbps" or "Gbit/s") => value * 1000,
         _ => value,
     };
 
@@ -49,6 +62,8 @@ public static class Units
         Quantity.FanSpeed => unit == "RPM",
         Quantity.Memory => unit is "MB" or "GB" or "KB",
         Quantity.Framerate => unit == "FPS",
+        Quantity.Throughput => unit is "MB/s" or "KB/s" or "GB/s",
+        Quantity.Bitrate => unit is "KB/s" or "MB/s" or "Kbps" or "Kbit/s" or "Mbps" or "Mbit/s" or "Gbps" or "Gbit/s",
         _ => throw new ArgumentOutOfRangeException(nameof(quantity), quantity, null),
     };
 }
