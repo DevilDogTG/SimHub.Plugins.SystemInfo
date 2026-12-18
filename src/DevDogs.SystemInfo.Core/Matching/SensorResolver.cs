@@ -37,7 +37,12 @@ public sealed record ResolvedProperty(PropertyRule Rule, IReadOnlyList<ResolvedR
     {
         if (Readings.Count == 0) return null;
         var values = Readings.Select(r => Units.Normalize(Rule.Quantity, r.Unit, valueAt(r.Index)));
-        return Rule.Aggregate == Aggregate.Max ? values.Max() : values.First();
+        return Rule.Aggregate switch
+        {
+            Aggregate.Max => values.Max(),
+            Aggregate.Sum => values.Sum(),
+            _ => values.First(),
+        };
     }
 }
 
@@ -83,13 +88,15 @@ public static class SensorResolver
     {
         foreach (var candidate in rule.Candidates)
         {
-            var matches = classifier.Sensors(candidate.Role)
+            var roleSensors = classifier.Sensors(candidate.Role);
+            var inScope = rule.Slot is { } slot ? roleSensors.Skip(slot - 1).Take(1) : roleSensors;
+            var matches = inScope
                 .SelectMany(sensor => bySensor[sensor.Index])
                 .Where(r => (candidate.Type is null || r.Type == candidate.Type) && candidate.Label.IsMatch(r.Label))
                 .Where(r => Units.Fits(rule.Quantity, r.Unit))
                 .Select(r => Bind(r, sensors));
 
-            var found = rule.Aggregate == Aggregate.Max ? matches.ToList() : matches.Take(1).ToList();
+            var found = rule.Aggregate == Aggregate.First ? matches.Take(1).ToList() : matches.ToList();
             if (found.Count > 0) return found;
         }
         return [];
