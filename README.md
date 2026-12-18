@@ -4,7 +4,7 @@ Reads HWiNFO64's shared memory and publishes the values as hardware-agnostic Sim
 (`DDSystemInfoPlugin.CPU.Temperature`, `DDSystemInfoPlugin.GPU.HotSpot`, ...), so a dashboard works on any PC
 without model names in its bindings. Built for `DevilDogTG/SimHub.Dashboard.SystemMonitor`.
 
-Every HWiNFO-backed key (CPU, GPU, VRAM, RAM, FPS) is listed in
+Every HWiNFO-backed key (CPU, GPU, VRAM, RAM, FPS, disk, network) is listed in
 `src/DevDogs.SystemInfo.Core/Publishing/PublishedProperties.cs`; values are `null` while HWiNFO is not running.
 
 ## Requirements
@@ -36,6 +36,23 @@ the page opens in a SimHub session (*Check for updates when this page opens*, on
 - **Update channel:** *Stable* offers releases only. *Pre-release* also offers dev builds (`-dev.N`) of both.
 
 Version 1.0.0 has no updater: install 1.1.0 by hand once. Design: [ADR-0004](docs/adr/ADR-0004-update-plugin-and-dashboard-from-github-releases.md).
+
+## Disk and network
+
+HWiNFO's `Drive:` and `Network:` sensors become these properties ([ADR-0005](docs/adr/ADR-0005-drive-slots-and-summed-network-rates.md)):
+
+| Property | Unit | Meaning |
+|---|---|---|
+| `DDSystemInfoPlugin.Disk.Count` | | Physical drives found (virtual disks, such as WSL's, are left out) |
+| `DDSystemInfoPlugin.Disk.<n>.Activity` | % | Busy time of drive n, for n = 1 to 4 |
+| `DDSystemInfoPlugin.Disk.<n>.ReadRate`, `.WriteRate` | MB/s | Read and write rate of drive n |
+| `DDSystemInfoPlugin.Disk.<n>.Letter`, `.Name` | text | Drive letters (`C:`, or empty) and model of drive n |
+| `DDSystemInfoPlugin.Disk.ReadRate`, `.WriteRate` | MB/s | Read and write rate of every drive added up |
+| `DDSystemInfoPlugin.Network.Download`, `.Upload` | Mbps | Every adapter HWiNFO lists, added up |
+| `DDSystemInfoPlugin.Network.Scale` | Mbps | Highest download or upload of the last 60 s, rounded up to 1, 2 or 5 x 10^n (at least 1): one range for both network lines |
+
+Drives are numbered by drive letter, drives without one last, so drive 1 is usually `C:`. Slots past the last drive
+are `null`, so a dashboard can hide their lines.
 
 ## Watched processes
 
