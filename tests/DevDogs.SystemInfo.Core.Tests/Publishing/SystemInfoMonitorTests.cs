@@ -75,6 +75,23 @@ public class SystemInfoMonitorTests
     }
 
     [Fact]
+    public void Publishes_drive_slots_in_letter_order_and_leaves_the_spare_slot_empty()
+    {
+        _opener.Next = new FakeSharedMemory(Fixture.ToBlock(Snapshot));
+        using var monitor = Start();
+
+        monitor.Tick();
+        var v = monitor.Values;
+
+        Assert.Equal(3, v[P.DiskCount]);
+        Assert.Equal(["C:", "D:", "D:", null], Enumerable.Range(1, 4).Select(n => v[P.DiskLetter(n)]));
+        Assert.Equal("EDILOCA EN705 1TB", v[P.DiskName(1)]);
+        Assert.Equal(Reading("Total Activity", "Drive: EDILOCA EN705 1TB (SERIAL) [C:]"), v["Disk.1.Activity"]);
+        Assert.Null(v[P.DiskName(4)]);
+        Assert.Null(v["Disk.4.Activity"]);
+    }
+
+    [Fact]
     public void Skips_reading_until_HWiNFO_stamps_a_new_update()
     {
         var memory = new FakeSharedMemory(Fixture.ToBlock(Snapshot));

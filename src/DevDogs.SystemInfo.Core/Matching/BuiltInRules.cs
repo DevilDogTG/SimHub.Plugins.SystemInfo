@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using DevDogs.SystemInfo.Hwinfo;
 using static DevDogs.SystemInfo.Matching.SensorRole;
 
@@ -10,6 +11,9 @@ namespace DevDogs.SystemInfo.Matching;
 /// </summary>
 public static class BuiltInRules
 {
+    /// <summary>How many drives get their own <c>Disk.&lt;n&gt;.*</c> properties (ADR-0005).</summary>
+    public const int DriveSlots = 4;
+
     public static IReadOnlyList<PropertyRule> All { get; } =
     [
         Rule("CPU.Temperature", Quantity.Temperature,
@@ -73,6 +77,26 @@ public static class BuiltInRules
         Rule("FPS.Low1", Quantity.Framerate,
             C(Rtss, null, @"^Framerate 1% Low$"),                               // seen
             C(PresentMon, null, @"^Framerate Presented \(1% low\)$")),          // seen
+
+        // Every physical drive and every adapter, added up (ADR-0005).
+        Rule("Disk.ReadRate", Quantity.Throughput, Aggregate.Sum,
+            C(Drive, null, @"^Read Rate$")),                                    // seen
+        Rule("Disk.WriteRate", Quantity.Throughput, Aggregate.Sum,
+            C(Drive, null, @"^Write Rate$")),                                   // seen
+        Rule("Network.Download", Quantity.Bitrate, Aggregate.Sum,
+            C(Network, null, @"^Current DL rate$")),                            // seen
+        Rule("Network.Upload", Quantity.Bitrate, Aggregate.Sum,
+            C(Network, null, @"^Current UP rate$")),                            // seen
+
+        .. Enumerable.Range(1, DriveSlots).SelectMany(DriveSlot),
+    ];
+
+    /// <summary>One drive's own values, <c>Disk.&lt;n&gt;.*</c>; drives are numbered in letter order (ADR-0005).</summary>
+    private static IEnumerable<PropertyRule> DriveSlot(int n) =>
+    [
+        new($"Disk.{n}.Activity", Quantity.Percent, Aggregate.First, [C(Drive, ReadingType.Usage, @"^Total Activity$")], n), // seen
+        new($"Disk.{n}.ReadRate", Quantity.Throughput, Aggregate.First, [C(Drive, null, @"^Read Rate$")], n),
+        new($"Disk.{n}.WriteRate", Quantity.Throughput, Aggregate.First, [C(Drive, null, @"^Write Rate$")], n),
     ];
 
     private static PropertyRule Rule(string key, Quantity quantity, params ReadingCandidate[] candidates) =>
