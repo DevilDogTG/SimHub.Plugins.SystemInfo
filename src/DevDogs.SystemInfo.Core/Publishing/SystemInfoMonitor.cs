@@ -14,7 +14,12 @@ public sealed class SystemInfoMonitor : IDisposable
 {
     private static readonly IReadOnlyDictionary<string, double?> NoValues = new Dictionary<string, double?>();
 
+    /// <summary>How long a network peak holds <see cref="PublishedProperties.NetworkScale"/> up (ADR-0005).</summary>
+    public static readonly TimeSpan NetworkScaleWindow = TimeSpan.FromSeconds(60);
+
     private readonly HwinfoConnection _connection;
+    private readonly Func<TimeSpan> _now;
+    private readonly PeakScale _networkScale = new(NetworkScaleWindow, minimum: 1);
     private readonly IReadOnlyList<PropertyRule> _rules;
     private readonly Func<IReadOnlyDictionary<string, ReadingSelector>> _overrides;
     private LiveReader? _reader;
@@ -34,9 +39,11 @@ public sealed class SystemInfoMonitor : IDisposable
     internal SystemInfoMonitor(
         HwinfoConnection connection,
         Func<IReadOnlyDictionary<string, ReadingSelector>> overrides,
-        IReadOnlyList<PropertyRule>? rules = null)
+        IReadOnlyList<PropertyRule>? rules = null,
+        Func<TimeSpan>? now = null)
     {
         _connection = connection;
+        _now = now ?? HwinfoConnection.StopwatchClock();
         _overrides = overrides;
         _rules = rules ?? BuiltInRules.All;
         _values = PublishedProperties.Compute(null, NoValues, _hardware);
@@ -94,7 +101,7 @@ public sealed class SystemInfoMonitor : IDisposable
         }
 
         _lastPollTime = header.PollTime;
-        _values = PublishedProperties.Compute(_resolution, values, _hardware);
+        _values = PublishedProperties.Compute(_resolution, values, _hardware, NetworkScale(values));
         if (_connected) return;
         _connected = true;
         ConnectionChanged?.Invoke(true);
@@ -111,8 +118,22 @@ public sealed class SystemInfoMonitor : IDisposable
         return true;
     }
 
+    /// <summary>Feeds the larger of download and upload into the rolling peak; <c>null</c> without network sensors.</summary>
+    private double? NetworkScale(IReadOnlyDictionary<string, double?> values)
+    {
+        values.TryGetValue(PublishedProperties.NetworkDownload, out var down);
+        values.TryGetValue(PublishedProperties.NetworkUpload, out var up);
+        if (down is null && up is null)
+        {
+            _networkScale.Reset();
+            return null;
+        }
+        return _networkScale.Add(_now(), Math.Max(down ?? 0, up ?? 0));
+    }
+
     private void Disconnect()
     {
+        _networkScale.Reset();
         _reader = null;
         _resolution = null;
         _lastPollTime = null;

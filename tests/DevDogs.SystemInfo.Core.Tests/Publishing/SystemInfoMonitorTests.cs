@@ -22,7 +22,7 @@ public class SystemInfoMonitorTests
 
     private SystemInfoMonitor Start()
     {
-        var monitor = new SystemInfoMonitor(new HwinfoConnection(_opener, () => _now), () => _overrides) { Hardware = OwnerPc };
+        var monitor = new SystemInfoMonitor(new HwinfoConnection(_opener, () => _now), () => _overrides, now: () => _now) { Hardware = OwnerPc };
         monitor.ConnectionChanged += _events.Add;
         return monitor;
     }
@@ -72,6 +72,28 @@ public class SystemInfoMonitorTests
         Assert.Equal("DDR4-3200", v[P.RamSpec]);
         Assert.Equal("64 GB DDR4-3200", v[P.RamDescription]);
         Assert.DoesNotContain("RAM.Clock", v.Keys);
+    }
+
+    [Fact]
+    public void Network_scale_holds_the_last_minutes_peak_rounded_up()
+    {
+        // Both adapters at 6000 KB/s up: 2 x 6000 x 1024 x 8 bit = 98.3 Mbps.
+        var memory = new FakeSharedMemory(Fixture.ToBlock(With(Snapshot, "Current UP rate", 6000, Snapshot.Header.PollTime)));
+        _opener.Next = memory;
+        using var monitor = Start();
+        monitor.Tick();
+        Assert.Equal(98.304, (double)monitor.Values[P.NetworkUpload]!, precision: 9);
+        Assert.Equal(100.0, monitor.Values[P.NetworkScale]);
+
+        _now += TimeSpan.FromSeconds(30);
+        memory.Bytes = Fixture.ToBlock(With(Snapshot, "Current UP rate", 10, Snapshot.Header.PollTime + 30));
+        monitor.Tick();
+        Assert.Equal(100.0, monitor.Values[P.NetworkScale]);
+
+        _now += TimeSpan.FromSeconds(30);
+        memory.Bytes = Fixture.ToBlock(With(Snapshot, "Current UP rate", 10, Snapshot.Header.PollTime + 60));
+        monitor.Tick();
+        Assert.Equal(1.0, monitor.Values[P.NetworkScale]);
     }
 
     [Fact]

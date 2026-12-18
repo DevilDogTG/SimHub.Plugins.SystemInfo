@@ -24,6 +24,11 @@ public static class PublishedProperties
     public const string RamSpec = "RAM.Spec";
     public const string RamDescription = "RAM.Description";
     public const string DiskCount = "Disk.Count";
+    public const string NetworkDownload = "Network.Download";
+    public const string NetworkUpload = "Network.Upload";
+
+    /// <summary>Shared top of the network chart in Mbps: the last minute's peak, rounded up (ADR-0005).</summary>
+    public const string NetworkScale = "Network.Scale";
 
     /// <summary>Drive letters of the n-th drive (1-based), e.g. <c>C:</c>; empty when it has none.</summary>
     public static string DiskLetter(int n) => $"Disk.{n}.Letter";
@@ -40,13 +45,15 @@ public static class PublishedProperties
             .Concat(BuiltInRules.All.Select(r => r.Key).Where(k => !Internal.Contains(k)))
             .Concat([VramTotal, VramLoad, RamTotal, RamSpeed, RamType, RamRatedSpeed, RamSpec, RamDescription, DiskCount])
             .Concat(Enumerable.Range(1, BuiltInRules.DriveSlots).SelectMany(n => new[] { DiskLetter(n), DiskName(n) }))
+            .Concat([NetworkScale])
             .ToList();
 
     /// <summary>Values for every key in <see cref="Keys"/>.</summary>
     /// <param name="resolution"><c>null</c> while disconnected.</param>
     /// <param name="values">Current rule-backed values from <see cref="LiveReader"/>.</param>
+    /// <param name="networkScale">From the monitor's rolling peak, which needs history this method doesn't keep.</param>
     public static Dictionary<string, object?> Compute(
-        Resolution? resolution, IReadOnlyDictionary<string, double?> values, StaticHardware hardware)
+        Resolution? resolution, IReadOnlyDictionary<string, double?> values, StaticHardware hardware, double? networkScale = null)
     {
         var result = Keys.ToDictionary(k => k, _ => (object?)null);
         result[Connected] = resolution is not null;
@@ -79,6 +86,7 @@ public static class PublishedProperties
             result[DiskLetter(n)] = drive?.Letters;
             result[DiskName(n)] = drive?.Model;
         }
+        result[NetworkScale] = networkScale;
         return result;
     }
 }
