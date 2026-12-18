@@ -42,7 +42,9 @@ public sealed record ResolvedProperty(PropertyRule Rule, IReadOnlyList<ResolvedR
 }
 
 /// <summary>Everything the plugin publishes for one HWiNFO session.</summary>
-public sealed record Resolution(string? CpuModel, string? GpuModel, IReadOnlyDictionary<string, ResolvedProperty> Properties);
+/// <param name="Drives">Physical drives in slot order (ADR-0005).</param>
+public sealed record Resolution(
+    string? CpuModel, string? GpuModel, IReadOnlyList<DriveDescription> Drives, IReadOnlyDictionary<string, ResolvedProperty> Properties);
 
 /// <summary>Binds properties to readings: the user's override first, then the built-in candidates in order.</summary>
 public static class SensorResolver
@@ -73,7 +75,7 @@ public static class SensorResolver
             properties[rule.Key] = new ResolvedProperty(rule, MatchRule(rule, classifier, bySensor, snapshot.Sensors), source);
         }
 
-        return new Resolution(classifier.CpuModel, classifier.GpuModel, properties);
+        return new Resolution(classifier.CpuModel, classifier.GpuModel, classifier.Drives, properties);
     }
 
     private static IReadOnlyList<ResolvedReading> MatchRule(
