@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
-    <RootNamespace>DevDogs.SystemInfo</RootNamespace>
+    <RootNamespace>DevDogs.SystemInfo.Core</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>

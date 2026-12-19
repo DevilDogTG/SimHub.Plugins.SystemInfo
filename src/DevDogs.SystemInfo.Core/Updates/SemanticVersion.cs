@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace DevDogs.SystemInfo.Updates;
+namespace DevDogs.SystemInfo.Core.Updates;
 
 /// <summary>
 /// A semantic version (<c>X.Y.Z</c> with an optional pre-release such as <c>-dev.1</c>), ordered by semver precedence:

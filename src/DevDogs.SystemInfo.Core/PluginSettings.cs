@@ -1,7 +1,7 @@
-using DevDogs.SystemInfo.Processes;
-using DevDogs.SystemInfo.Updates;
+using DevDogs.SystemInfo.Core.Processes;
+using DevDogs.SystemInfo.Core.Updates;
 
-namespace DevDogs.SystemInfo;
+namespace DevDogs.SystemInfo.Core;
 
 /// <summary>
 /// User settings, persisted by SimHub under the key <c>Settings</c>

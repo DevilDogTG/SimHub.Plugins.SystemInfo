@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace DevDogs.SystemInfo.Processes;
+namespace DevDogs.SystemInfo.Core.Processes;
 
 /// <summary>The watched-process list as the user types it, and the property keys it turns into.</summary>
 public static class ProcessNames

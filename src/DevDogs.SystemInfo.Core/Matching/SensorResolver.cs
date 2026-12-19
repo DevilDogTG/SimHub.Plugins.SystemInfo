@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using DevDogs.SystemInfo.Hwinfo;
+using DevDogs.SystemInfo.Core.Hwinfo;
 
-namespace DevDogs.SystemInfo.Matching;
+namespace DevDogs.SystemInfo.Core.Matching;
 
 /// <summary>
 /// A reading chosen by the user on the settings page. Stored by original names (ADR-0003), so it survives HWiNFO

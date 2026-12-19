@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace DevDogs.SystemInfo.Hardware;
+namespace DevDogs.SystemInfo.Core.Hardware;
 
 /// <summary>A display adapter as Windows lists it, with its dedicated memory size.</summary>
 public sealed record DisplayAdapter(string Name, ulong MemoryBytes);

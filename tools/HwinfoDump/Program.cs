@@ -1,5 +1,5 @@
-using DevDogs.SystemInfo.Hwinfo;
-using DevDogs.SystemInfo.Matching;
+using DevDogs.SystemInfo.Core.Hwinfo;
+using DevDogs.SystemInfo.Core.Matching;
 using DevDogs.SystemInfo.Tools;
 
 // Writes the live HWiNFO sensors as a redacted JSON fixture, so hardware we don't own can be added to the tests.

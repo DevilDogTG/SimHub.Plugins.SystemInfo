@@ -1,4 +1,4 @@
-namespace DevDogs.SystemInfo.Processes;
+namespace DevDogs.SystemInfo.Core.Processes;
 
 /// <summary>Asks the OS whether a process is running; injectable so the watcher can be tested without real processes.</summary>
 public interface IProcessProbe

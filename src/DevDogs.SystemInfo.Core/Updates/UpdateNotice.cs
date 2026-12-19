@@ -1,4 +1,4 @@
-namespace DevDogs.SystemInfo.Updates;
+namespace DevDogs.SystemInfo.Core.Updates;
 
 /// <summary>
 /// What the plugin page says about the plugin's update, under its version line (docs/adr/ADR-0004).

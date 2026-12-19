@@ -2,7 +2,7 @@ using System.IO.Compression;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
-using DevDogs.SystemInfo.Updates;
+using DevDogs.SystemInfo.Core.Updates;
 using Newtonsoft.Json.Linq;
 
 namespace DevDogs.SystemInfo.Core.Tests.Updates;

@@ -4,7 +4,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 
-namespace DevDogs.SystemInfo.Updates;
+namespace DevDogs.SystemInfo.Core.Updates;
 
 /// <summary>
 /// A file taken from a package: a plugin file as it goes into the SimHub folder, or a dashboard file by its path inside

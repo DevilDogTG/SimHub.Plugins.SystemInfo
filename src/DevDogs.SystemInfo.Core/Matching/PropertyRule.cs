@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
-using DevDogs.SystemInfo.Hwinfo;
+using DevDogs.SystemInfo.Core.Hwinfo;
 
-namespace DevDogs.SystemInfo.Matching;
+namespace DevDogs.SystemInfo.Core.Matching;
 
 /// <summary>How several matching readings become one value.</summary>
 public enum Aggregate

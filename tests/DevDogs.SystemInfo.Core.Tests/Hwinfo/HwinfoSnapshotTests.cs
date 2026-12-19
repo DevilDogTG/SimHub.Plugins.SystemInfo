@@ -1,5 +1,5 @@
+using DevDogs.SystemInfo.Core.Hwinfo;
 using DevDogs.SystemInfo.Core.Tests.Fixtures;
-using DevDogs.SystemInfo.Hwinfo;
 
 namespace DevDogs.SystemInfo.Core.Tests.Hwinfo;
 

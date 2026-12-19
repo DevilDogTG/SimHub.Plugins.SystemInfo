@@ -1,8 +1,8 @@
 using System.Net;
 using System.Text;
+using DevDogs.SystemInfo.Core.Dashboards;
 using DevDogs.SystemInfo.Core.Tests.Updates;
-using DevDogs.SystemInfo.Dashboards;
-using DevDogs.SystemInfo.Updates;
+using DevDogs.SystemInfo.Core.Updates;
 using static DevDogs.SystemInfo.Core.Tests.Updates.UpdateTestData;
 
 namespace DevDogs.SystemInfo.Core.Tests.Dashboards;

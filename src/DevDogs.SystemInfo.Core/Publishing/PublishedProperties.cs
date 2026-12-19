@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
-using DevDogs.SystemInfo.Hardware;
-using DevDogs.SystemInfo.Matching;
+using DevDogs.SystemInfo.Core.Hardware;
+using DevDogs.SystemInfo.Core.Matching;
 
-namespace DevDogs.SystemInfo.Publishing;
+namespace DevDogs.SystemInfo.Core.Publishing;
 
 /// <summary>
 /// The property contract dashboards bind to (<c>DDSystemInfoPlugin.&lt;key&gt;</c>). Units: °C, %, MHz, W, RPM, MB, FPS,

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
-using DevDogs.SystemInfo.Hwinfo;
+using DevDogs.SystemInfo.Core.Hwinfo;
 
 namespace DevDogs.SystemInfo.Tools;
 

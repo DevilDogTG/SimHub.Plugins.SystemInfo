@@ -1,7 +1,7 @@
+using DevDogs.SystemInfo.Core.Hwinfo;
+using DevDogs.SystemInfo.Core.Matching;
 using DevDogs.SystemInfo.Core.Tests.Fixtures;
 using DevDogs.SystemInfo.Core.Tests.Hwinfo;
-using DevDogs.SystemInfo.Hwinfo;
-using DevDogs.SystemInfo.Matching;
 
 namespace DevDogs.SystemInfo.Core.Tests.Matching;
 

@@ -1,4 +1,4 @@
-using DevDogs.SystemInfo.Updates;
+using DevDogs.SystemInfo.Core.Updates;
 using static DevDogs.SystemInfo.Core.Tests.Updates.UpdateTestData;
 
 namespace DevDogs.SystemInfo.Core.Tests.Updates;

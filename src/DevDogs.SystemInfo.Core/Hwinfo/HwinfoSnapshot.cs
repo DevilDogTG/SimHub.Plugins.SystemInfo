@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace DevDogs.SystemInfo.Hwinfo;
+namespace DevDogs.SystemInfo.Core.Hwinfo;
 
 /// <summary>HWiNFO's reading type (<c>SENSOR_READING_TYPE</c>).</summary>
 public enum ReadingType : uint

@@ -6,11 +6,11 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
-using DevDogs.SystemInfo.Updates;
+using DevDogs.SystemInfo.Core.Updates;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-namespace DevDogs.SystemInfo.Dashboards;
+namespace DevDogs.SystemInfo.Core.Dashboards;
 
 /// <summary>
 /// A SimHub dashboard this plugin installs and keeps up to date (docs/adr/ADR-0004).

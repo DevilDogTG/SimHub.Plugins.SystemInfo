@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace DevDogs.SystemInfo.Processes;
+namespace DevDogs.SystemInfo.Core.Processes;
 
 /// <summary>
 /// Whether each watched process is running, keyed by <see cref="ProcessNames.RunningKey"/>. <see cref="Tick"/> runs on

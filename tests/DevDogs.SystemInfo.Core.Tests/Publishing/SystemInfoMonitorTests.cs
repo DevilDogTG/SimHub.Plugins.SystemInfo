@@ -1,10 +1,10 @@
+using DevDogs.SystemInfo.Core.Hardware;
+using DevDogs.SystemInfo.Core.Hwinfo;
+using DevDogs.SystemInfo.Core.Matching;
+using DevDogs.SystemInfo.Core.Publishing;
 using DevDogs.SystemInfo.Core.Tests.Fixtures;
 using DevDogs.SystemInfo.Core.Tests.Hwinfo;
-using DevDogs.SystemInfo.Hardware;
-using DevDogs.SystemInfo.Hwinfo;
-using DevDogs.SystemInfo.Matching;
-using DevDogs.SystemInfo.Publishing;
-using P = DevDogs.SystemInfo.Publishing.PublishedProperties;
+using P = DevDogs.SystemInfo.Core.Publishing.PublishedProperties;
 
 namespace DevDogs.SystemInfo.Core.Tests.Publishing;
 
