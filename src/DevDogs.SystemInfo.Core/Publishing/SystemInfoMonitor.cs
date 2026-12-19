@@ -105,6 +105,7 @@ public sealed class SystemInfoMonitor : IDisposable
             // Readings moved (HWiNFO restarted or added a sensor with the same counts): bind again once.
             if (!Resolve(memory, header) || (values = _reader!.Read(memory)) is null) return;
         }
+        values = FramerateSource.PreferLiveLows(_resolution!, values);
 
         _lastPollTime = header.PollTime;
         _values = PublishedProperties.Compute(

@@ -56,7 +56,7 @@ public static class PublishedProperties
     public static string DiskName(int n) => $"Disk.{n}.Name";
 
     /// <summary>Rule-backed values used only to derive others; not published themselves.</summary>
-    private static readonly HashSet<string> Internal = ["RAM.Clock"];
+    private static readonly HashSet<string> Internal = ["RAM.Clock", .. FramerateSource.InternalKeys];
 
     /// <summary>Every published key, in dashboard-friendly order.</summary>
     public static IReadOnlyList<string> Keys { get; } =
