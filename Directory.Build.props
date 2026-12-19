@@ -3,8 +3,10 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Company>DevDogs</Company>
     <Authors>DevilDogTG</Authors>
-    <Product>DevDogs System Info</Product>
+    <Product>DevDogs.SystemInfo</Product>
+    <Copyright>Copyright (c) 2026 DevDogs</Copyright>
     <Version>1.2.0</Version>
   </PropertyGroup>
 </Project>
