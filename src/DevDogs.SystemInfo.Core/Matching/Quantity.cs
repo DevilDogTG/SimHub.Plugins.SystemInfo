@@ -1,6 +1,6 @@
 using System;
 
-namespace DevDogs.SystemInfo.Matching;
+namespace DevDogs.SystemInfo.Core.Matching;
 
 /// <summary>What a property measures; fixes the unit the plugin publishes.</summary>
 public enum Quantity

@@ -1,4 +1,4 @@
-namespace DevDogs.SystemInfo.Updates;
+namespace DevDogs.SystemInfo.Core.Updates;
 
 /// <summary>
 /// The "Update channel" setting: which releases the plugin page offers, for the plugin and the dashboard alike

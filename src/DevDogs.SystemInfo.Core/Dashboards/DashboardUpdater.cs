@@ -3,9 +3,9 @@ using System.IO;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using DevDogs.SystemInfo.Updates;
+using DevDogs.SystemInfo.Core.Updates;
 
-namespace DevDogs.SystemInfo.Dashboards;
+namespace DevDogs.SystemInfo.Core.Dashboards;
 
 /// <summary>
 /// A snapshot of a dashboard's check or install.

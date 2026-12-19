@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using DevDogs.SystemInfo.Hardware;
-using DevDogs.SystemInfo.Hwinfo;
-using DevDogs.SystemInfo.Matching;
+using DevDogs.SystemInfo.Core.Hardware;
+using DevDogs.SystemInfo.Core.Hwinfo;
+using DevDogs.SystemInfo.Core.Matching;
 
-namespace DevDogs.SystemInfo.Publishing;
+namespace DevDogs.SystemInfo.Core.Publishing;
 
 /// <summary>
 /// Turns HWiNFO's shared memory into the published property values. <see cref="Tick"/> runs on one background thread;

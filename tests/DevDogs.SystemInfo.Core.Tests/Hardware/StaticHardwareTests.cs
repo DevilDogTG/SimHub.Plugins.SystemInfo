@@ -1,4 +1,4 @@
-using DevDogs.SystemInfo.Hardware;
+using DevDogs.SystemInfo.Core.Hardware;
 
 namespace DevDogs.SystemInfo.Core.Tests.Hardware;
 

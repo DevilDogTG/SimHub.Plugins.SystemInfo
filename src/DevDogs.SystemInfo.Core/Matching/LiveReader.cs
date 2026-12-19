@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using DevDogs.SystemInfo.Hwinfo;
+using DevDogs.SystemInfo.Core.Hwinfo;
 
-namespace DevDogs.SystemInfo.Matching;
+namespace DevDogs.SystemInfo.Core.Matching;
 
 /// <summary>
 /// Re-reads only the readings a <see cref="Resolution"/> is bound to (a few dozen values instead of the whole block).

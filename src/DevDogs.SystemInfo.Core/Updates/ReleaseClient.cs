@@ -6,7 +6,7 @@ using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace DevDogs.SystemInfo.Updates;
+namespace DevDogs.SystemInfo.Core.Updates;
 
 /// <summary>
 /// An update that cannot be checked or installed; the message is shown on the plugin page.

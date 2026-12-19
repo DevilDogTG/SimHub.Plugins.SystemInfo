@@ -1,6 +1,6 @@
 using System;
 
-namespace DevDogs.SystemInfo.Hwinfo;
+namespace DevDogs.SystemInfo.Core.Hwinfo;
 
 /// <summary>
 /// Header of HWiNFO's sensor shared memory (<c>HWiNFO_SENS_SM2</c>, packed, little-endian).

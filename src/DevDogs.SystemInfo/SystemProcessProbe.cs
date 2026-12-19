@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using DevDogs.SystemInfo.Processes;
+using DevDogs.SystemInfo.Core.Processes;
 
 namespace DevDogs.SystemInfo;
 

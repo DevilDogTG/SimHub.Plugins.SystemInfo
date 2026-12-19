@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
-using DevDogs.SystemInfo.Hwinfo;
-using static DevDogs.SystemInfo.Matching.SensorRole;
+using DevDogs.SystemInfo.Core.Hwinfo;
+using static DevDogs.SystemInfo.Core.Matching.SensorRole;
 
-namespace DevDogs.SystemInfo.Matching;
+namespace DevDogs.SystemInfo.Core.Matching;
 
 /// <summary>
 /// Default rules for Intel / AMD CPUs and AMD / NVIDIA GPUs. Candidates marked "seen" exist in a recorded fixture;

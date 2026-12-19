@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Management;
-using DevDogs.SystemInfo.Hardware;
+using DevDogs.SystemInfo.Core.Hardware;
 using Microsoft.Win32;
 
 namespace DevDogs.SystemInfo;

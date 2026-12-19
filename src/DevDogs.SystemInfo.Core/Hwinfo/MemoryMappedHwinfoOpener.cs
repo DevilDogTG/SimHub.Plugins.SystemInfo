@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.IO.MemoryMappedFiles;
 
-namespace DevDogs.SystemInfo.Hwinfo;
+namespace DevDogs.SystemInfo.Core.Hwinfo;
 
 /// <summary>Opens the live <c>Global\HWiNFO_SENS_SM2</c> mapping read-only.</summary>
 public sealed class MemoryMappedHwinfoOpener : ISharedMemoryOpener

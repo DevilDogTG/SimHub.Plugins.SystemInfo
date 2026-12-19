@@ -1,7 +1,7 @@
 using System.Text;
-using DevDogs.SystemInfo.Hwinfo;
+using DevDogs.SystemInfo.Core.Hwinfo;
 using DevDogs.SystemInfo.Tools;
-using L = DevDogs.SystemInfo.Hwinfo.HwinfoSnapshot.Layout;
+using L = DevDogs.SystemInfo.Core.Hwinfo.HwinfoSnapshot.Layout;
 
 namespace DevDogs.SystemInfo.Core.Tests.Fixtures;
 

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace DevDogs.SystemInfo.Publishing;
+namespace DevDogs.SystemInfo.Core.Publishing;
 
 /// <summary>
 /// Top of a chart range that several lines share (ADR-0005): the highest value seen within the window, rounded up to

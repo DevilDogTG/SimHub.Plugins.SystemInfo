@@ -1,7 +1,7 @@
 using System.IO;
-using DevDogs.SystemInfo.Updates;
+using DevDogs.SystemInfo.Core.Updates;
 
-namespace DevDogs.SystemInfo.Dashboards;
+namespace DevDogs.SystemInfo.Core.Dashboards;
 
 /// <summary>
 /// What the plugin page says about a dashboard's check or install (docs/adr/ADR-0004), in the dashboard's block.

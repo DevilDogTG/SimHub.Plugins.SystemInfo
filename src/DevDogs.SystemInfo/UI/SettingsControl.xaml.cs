@@ -3,9 +3,10 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
-using DevDogs.SystemInfo.Dashboards;
-using DevDogs.SystemInfo.Processes;
-using DevDogs.SystemInfo.Updates;
+using DevDogs.SystemInfo.Core;
+using DevDogs.SystemInfo.Core.Dashboards;
+using DevDogs.SystemInfo.Core.Processes;
+using DevDogs.SystemInfo.Core.Updates;
 
 namespace DevDogs.SystemInfo.UI;
 

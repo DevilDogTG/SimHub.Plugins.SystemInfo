@@ -1,6 +1,6 @@
 using System;
 
-namespace DevDogs.SystemInfo.Hwinfo;
+namespace DevDogs.SystemInfo.Core.Hwinfo;
 
 /// <summary>Read-only view of a shared memory block. Lets tests replay recorded dumps instead of a live HWiNFO.</summary>
 public interface ISharedMemory : IDisposable

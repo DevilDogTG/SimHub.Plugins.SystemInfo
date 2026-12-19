@@ -1,7 +1,7 @@
 using System;
 using System.Diagnostics;
 
-namespace DevDogs.SystemInfo.Hwinfo;
+namespace DevDogs.SystemInfo.Core.Hwinfo;
 
 /// <summary>
 /// Keeps HWiNFO's shared memory open across HWiNFO starts and stops. Call <see cref="Poll"/> from one thread.

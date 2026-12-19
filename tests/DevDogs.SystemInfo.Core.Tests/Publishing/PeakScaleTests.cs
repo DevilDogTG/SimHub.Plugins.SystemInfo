@@ -1,4 +1,4 @@
-using DevDogs.SystemInfo.Publishing;
+using DevDogs.SystemInfo.Core.Publishing;
 
 namespace DevDogs.SystemInfo.Core.Tests.Publishing;
 
