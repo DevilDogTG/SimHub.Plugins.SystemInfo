@@ -77,6 +77,9 @@ public static class BuiltInRules
         Rule("FPS.Low1", Quantity.Framerate,
             C(Rtss, null, @"^Framerate 1% Low$"),                               // seen
             C(PresentMon, null, @"^Framerate Presented \(1% low\)$")),          // seen
+        Rule("FPS.Low01", Quantity.Framerate,
+            C(Rtss, null, @"^Framerate 0\.1% Low$"),                            // seen
+            C(PresentMon, null, @"^Framerate Presented \(0\.1% low\)$")),       // seen
 
         // Every physical drive and every adapter, added up (ADR-0005).
         Rule("Disk.ReadRate", Quantity.Throughput, Aggregate.Sum,
