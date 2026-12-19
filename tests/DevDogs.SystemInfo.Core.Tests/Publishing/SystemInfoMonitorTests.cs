@@ -125,6 +125,73 @@ public class SystemInfoMonitorTests
         Assert.Equal(0, v[P.StutterCount]);
     }
 
+    /// <summary>The fixture with RTSS rendering but leaving its lows at 0 (owner's PC, 2026-12-19) and PresentMon's 1% low set.</summary>
+    private static byte[] RtssWithoutLows(double fps, double presentMonLow1)
+    {
+        var snapshot = Snapshot with
+        {
+            Readings = Snapshot.Readings
+                .Select(r => (Snapshot.Sensors[r.SensorIndex].Name, r.Label) switch
+                {
+                    ("RTSS", "Framerate") => r with { Value = fps },
+                    ("RTSS", "Framerate 1% Low" or "Framerate 0.1% Low") => r with { Value = 0 },
+                    ("PresentMon", "Framerate Presented (1% low)") => r with { Value = presentMonLow1 },
+                    _ => r,
+                })
+                .ToList(),
+        };
+        return Fixture.ToBlock(snapshot);
+    }
+
+    private static double PresentMon(string label) => Reading(label, "PresentMon");
+
+    [Fact]
+    public void Fps_values_come_from_PresentMon_when_RTSS_renders_without_lows()
+    {
+        _opener.Next = new FakeSharedMemory(RtssWithoutLows(fps: 40, presentMonLow1: 45));
+        using var monitor = Start();
+
+        monitor.Tick();
+        var v = monitor.Values;
+
+        // All three from PresentMon, never RTSS's 40 FPS against PresentMon's lows.
+        Assert.Equal(PresentMon("Framerate Presented (avg)"), v[P.FpsCurrent]);
+        Assert.Equal(45.0, v[P.FpsLow1]);
+        Assert.Equal(PresentMon("Framerate Presented (0.1% low)"), v[P.FpsLow01]);
+        Assert.Equal(1000 / 45.0, v[P.FrameTimeHigh1]);
+        Assert.Equal(0, v[P.StutterCount]);
+        Assert.DoesNotContain(FramerateSource.PresentMonCurrent, v.Keys);
+    }
+
+    [Fact]
+    public void Fps_values_stay_on_RTSS_when_PresentMon_has_no_lows_either()
+    {
+        _opener.Next = new FakeSharedMemory(RtssWithoutLows(fps: 40, presentMonLow1: 0));
+        using var monitor = Start();
+
+        monitor.Tick();
+        var v = monitor.Values;
+
+        Assert.Equal(40.0, v[P.FpsCurrent]);
+        Assert.Equal(0.0, v[P.FpsLow1]);
+        Assert.Null(v[P.FrameTimeHigh1]);
+    }
+
+    [Fact]
+    public void Fps_values_stay_on_RTSS_when_an_fps_property_is_overridden()
+    {
+        var rtss = Snapshot.Sensors.First(s => s.Name == "RTSS");
+        _overrides = new() { [P.FpsLow1] = new ReadingSelector(rtss.Name, rtss.Instance, "Framerate 1% Low") };
+        _opener.Next = new FakeSharedMemory(RtssWithoutLows(fps: 40, presentMonLow1: 45));
+        using var monitor = Start();
+
+        monitor.Tick();
+        var v = monitor.Values;
+
+        Assert.Equal(40.0, v[P.FpsCurrent]);
+        Assert.Equal(0.0, v[P.FpsLow1]);
+    }
+
     [Fact]
     public void Frame_times_are_empty_while_RTSS_renders_nothing()
     {

@@ -80,6 +80,13 @@ public static class BuiltInRules
         Rule("FPS.Low01", Quantity.Framerate,
             C(Rtss, null, @"^Framerate 0\.1% Low$"),                            // seen
             C(PresentMon, null, @"^Framerate Presented \(0\.1% low\)$")),       // seen
+        // PresentMon alone, for when RTSS renders but leaves its lows at 0 (FramerateSource, ADR-0008); not published.
+        Rule("PresentMon.FPS.Current", Quantity.Framerate,
+            C(PresentMon, null, @"^Framerate Presented \(avg\)$")),
+        Rule("PresentMon.FPS.Low1", Quantity.Framerate,
+            C(PresentMon, null, @"^Framerate Presented \(1% low\)$")),
+        Rule("PresentMon.FPS.Low01", Quantity.Framerate,
+            C(PresentMon, null, @"^Framerate Presented \(0\.1% low\)$")),
 
         // Every physical drive and every adapter, added up (ADR-0005).
         Rule("Disk.ReadRate", Quantity.Throughput, Aggregate.Sum,
