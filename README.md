@@ -57,7 +57,9 @@ are `null`, so a dashboard can hide their lines.
 ## Framerate and frame pacing
 
 From RivaTuner Statistics Server (RTSS) when it runs, otherwise from HWiNFO's PresentMon (the app in front)
-([ADR-0007](docs/adr/ADR-0007-frame-times-from-fps-and-a-stutter-count-per-update.md)):
+([ADR-0007](docs/adr/ADR-0007-frame-times-from-fps-and-a-stutter-count-per-update.md)). When RTSS renders but leaves
+its 1% low at 0, all three FPS values come from PresentMon instead, as long as PresentMon's lows are live and none of
+them is overridden ([ADR-0008](docs/adr/ADR-0008-fps-values-from-a-source-with-live-lows.md)):
 
 | Property | Unit | Meaning |
 |---|---|---|
