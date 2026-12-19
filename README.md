@@ -54,6 +54,23 @@ HWiNFO's `Drive:` and `Network:` sensors become these properties ([ADR-0005](doc
 Drives are numbered by drive letter, drives without one last, so drive 1 is usually `C:`. Slots past the last drive
 are `null`, so a dashboard can hide their lines.
 
+## Framerate and frame pacing
+
+From RivaTuner Statistics Server (RTSS) when it runs, otherwise from HWiNFO's PresentMon (the app in front)
+([ADR-0007](docs/adr/ADR-0007-frame-times-from-fps-and-a-stutter-count-per-update.md)):
+
+| Property | Unit | Meaning |
+|---|---|---|
+| `DDSystemInfoPlugin.FPS.Current` | FPS | Average framerate |
+| `DDSystemInfoPlugin.FPS.Low1`, `.Low01` | FPS | 1% and 0.1% low: framerate of the slowest 1% and 0.1% of frames |
+| `DDSystemInfoPlugin.FrameTime.Average` | ms | 1000 / `FPS.Current` |
+| `DDSystemInfoPlugin.FrameTime.High1`, `.High01` | ms | 1000 / `FPS.Low1` and 1000 / `FPS.Low01`: how long the slowest frames took |
+| `DDSystemInfoPlugin.Stutter.Count` | | HWiNFO updates in the last 60 s whose slowest 0.1% of frames took at least twice the average frame time |
+
+Frame times are `null` while the framerate is 0 (RTSS running but not hooked into a game). HWiNFO updates about every
+2 s with summary values, not single frames, so `Stutter.Count` counts bad 2-second stretches (at most 30 a minute),
+not stuttered frames.
+
 ## Watched processes
 
 The plugin's page in SimHub (left menu **System Info**) holds the list of process names to watch: names without
