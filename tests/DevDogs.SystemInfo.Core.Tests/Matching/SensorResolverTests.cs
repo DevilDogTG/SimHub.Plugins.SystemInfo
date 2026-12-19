@@ -35,6 +35,7 @@ public class SensorResolverTests
     [InlineData("RAM.Clock", "Memory Timings", "Memory Clock")]
     [InlineData("FPS.Current", "RTSS", "Framerate")]
     [InlineData("FPS.Low1", "RTSS", "Framerate 1% Low")]
+    [InlineData("FPS.Low01", "RTSS", "Framerate 0.1% Low")]
     [InlineData("Disk.1.Activity", "Drive: EDILOCA EN705 1TB (SERIAL) [C:]", "Total Activity")]
     [InlineData("Disk.1.ReadRate", "Drive: EDILOCA EN705 1TB (SERIAL) [C:]", "Read Rate")]
     [InlineData("Disk.2.WriteRate", "Drive: BBR2TBNV3A (SERIAL) [D:]", "Write Rate")]
@@ -122,6 +123,7 @@ public class SensorResolverTests
         var fps = Resolve(snapshot).Properties["FPS.Current"];
 
         Assert.Equal("Framerate Presented (avg)", fps.Readings.Single().Label);
+        Assert.Equal("Framerate Presented (0.1% low)", Resolve(snapshot).Properties["FPS.Low01"].Readings.Single().Label);
     }
 
     // ---- Other vendors: labels follow HWiNFO's naming, not yet confirmed by a dump from real hardware ----
