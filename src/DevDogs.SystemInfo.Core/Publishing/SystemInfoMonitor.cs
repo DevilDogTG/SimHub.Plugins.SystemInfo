@@ -19,7 +19,13 @@ public sealed class SystemInfoMonitor : IDisposable
 
     private readonly HwinfoConnection _connection;
     private readonly Func<TimeSpan> _now;
+    /// <summary>How long a hitch counts towards <see cref="PublishedProperties.StutterCount"/>.</summary>
+    public static readonly TimeSpan StutterWindow = TimeSpan.FromSeconds(60);
+
     private readonly PeakScale _networkScale = new(NetworkScaleWindow, minimum: 1);
+    private readonly StutterCounter _stutter = new(StutterWindow);
+    private long? _stutterPollTime;
+    private int _stutterCount;
     private readonly IReadOnlyList<PropertyRule> _rules;
     private readonly Func<IReadOnlyDictionary<string, ReadingSelector>> _overrides;
     private LiveReader? _reader;
@@ -101,7 +107,8 @@ public sealed class SystemInfoMonitor : IDisposable
         }
 
         _lastPollTime = header.PollTime;
-        _values = PublishedProperties.Compute(_resolution, values, _hardware, NetworkScale(values));
+        _values = PublishedProperties.Compute(
+            _resolution, values, _hardware, NetworkScale(values), StutterCount(values, header.PollTime));
         if (_connected) return;
         _connected = true;
         ConnectionChanged?.Invoke(true);
@@ -131,9 +138,38 @@ public sealed class SystemInfoMonitor : IDisposable
         return _networkScale.Add(_now(), Math.Max(down ?? 0, up ?? 0));
     }
 
+    /// <summary>
+    /// Feeds each HWiNFO update into the stutter count once (a recompute for new hardware facts reuses the poll time);
+    /// <c>null</c> without RTSS or PresentMon.
+    /// </summary>
+    private int? StutterCount(IReadOnlyDictionary<string, double?> values, long pollTime)
+    {
+        values.TryGetValue(PublishedProperties.FpsCurrent, out var fps);
+        values.TryGetValue(PublishedProperties.FpsLow01, out var low01);
+        if (fps is null && low01 is null)
+        {
+            ResetStutter();
+            return null;
+        }
+        if (pollTime != _stutterPollTime)
+        {
+            _stutterPollTime = pollTime;
+            _stutterCount = _stutter.Add(_now(), StutterCounter.IsHitch(fps, low01));
+        }
+        return _stutterCount;
+    }
+
+    private void ResetStutter()
+    {
+        _stutter.Reset();
+        _stutterPollTime = null;
+        _stutterCount = 0;
+    }
+
     private void Disconnect()
     {
         _networkScale.Reset();
+        ResetStutter();
         _reader = null;
         _resolution = null;
         _lastPollTime = null;

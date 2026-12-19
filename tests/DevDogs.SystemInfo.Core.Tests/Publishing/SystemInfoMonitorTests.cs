@@ -96,6 +96,100 @@ public class SystemInfoMonitorTests
         Assert.Equal(1.0, monitor.Values[P.NetworkScale]);
     }
 
+    /// <summary>The fixture with RTSS showing these framerates, stamped as HWiNFO update <paramref name="pollTime"/>.</summary>
+    private static byte[] Rtss(double fps, double low1, double low01, long pollTime)
+    {
+        var values = new Dictionary<string, double> { ["Framerate"] = fps, ["Framerate 1% Low"] = low1, ["Framerate 0.1% Low"] = low01 };
+        return Fixture.ToBlock(Snapshot with
+        {
+            Header = Snapshot.Header with { PollTime = pollTime },
+            Readings = Snapshot.Readings
+                .Select(r => Snapshot.Sensors[r.SensorIndex].Name == "RTSS" && values.TryGetValue(r.Label, out var v) ? r with { Value = v } : r)
+                .ToList(),
+        });
+    }
+
+    [Fact]
+    public void Frame_times_are_the_fps_values_in_milliseconds()
+    {
+        _opener.Next = new FakeSharedMemory(Rtss(fps: 50, low1: 40, low01: 32, Snapshot.Header.PollTime));
+        using var monitor = Start();
+
+        monitor.Tick();
+        var v = monitor.Values;
+
+        Assert.Equal(32.0, v[P.FpsLow01]);
+        Assert.Equal(20.0, v[P.FrameTimeAverage]);
+        Assert.Equal(25.0, v[P.FrameTimeHigh1]);
+        Assert.Equal(31.25, v[P.FrameTimeHigh01]);
+        Assert.Equal(0, v[P.StutterCount]);
+    }
+
+    [Fact]
+    public void Frame_times_are_empty_while_RTSS_renders_nothing()
+    {
+        // The recorded fixture: RTSS running, no game hooked, every framerate 0 (its Frame Time keeps an old value).
+        _opener.Next = new FakeSharedMemory(Fixture.ToBlock(Snapshot));
+        using var monitor = Start();
+
+        monitor.Tick();
+        var v = monitor.Values;
+
+        Assert.Equal(0.0, v["FPS.Current"]);
+        Assert.Null(v[P.FrameTimeAverage]);
+        Assert.Null(v[P.FrameTimeHigh1]);
+        Assert.Null(v[P.FrameTimeHigh01]);
+        Assert.Equal(0, v[P.StutterCount]);
+    }
+
+    [Fact]
+    public void Stutter_count_holds_each_hitchy_update_for_a_minute()
+    {
+        var poll = Snapshot.Header.PollTime;
+        var memory = new FakeSharedMemory(Rtss(fps: 50, low1: 30, low01: 12, poll));
+        _opener.Next = memory;
+        using var monitor = Start();
+        monitor.Tick();
+        Assert.Equal(1, monitor.Values[P.StutterCount]);
+
+        // Recomputing the same HWiNFO update (new hardware facts) must not count it twice.
+        monitor.Hardware = OwnerPc;
+        monitor.Tick();
+        Assert.Equal(1, monitor.Values[P.StutterCount]);
+
+        _now += TimeSpan.FromSeconds(2);
+        memory.Bytes = Rtss(fps: 50, low1: 30, low01: 20, poll + 2);
+        monitor.Tick();
+        Assert.Equal(2, monitor.Values[P.StutterCount]);
+
+        _now += TimeSpan.FromSeconds(58);
+        memory.Bytes = Rtss(fps: 50, low1: 48, low01: 45, poll + 60);
+        monitor.Tick();
+        Assert.Equal(1, monitor.Values[P.StutterCount]);
+
+        _now += TimeSpan.FromSeconds(2);
+        memory.Bytes = Rtss(fps: 50, low1: 48, low01: 45, poll + 62);
+        monitor.Tick();
+        Assert.Equal(0, monitor.Values[P.StutterCount]);
+    }
+
+    [Fact]
+    public void Stutter_count_is_empty_without_RTSS_or_PresentMon()
+    {
+        var fpsSensors = Snapshot.Sensors.Where(s => s.Name is "RTSS" or "PresentMon").Select(s => s.Index).ToHashSet();
+        _opener.Next = new FakeSharedMemory(Fixture.ToBlock(Snapshot with
+        {
+            Readings = Snapshot.Readings.Where(r => !fpsSensors.Contains(r.SensorIndex)).ToList(),
+        }));
+        using var monitor = Start();
+
+        monitor.Tick();
+
+        Assert.Equal(true, monitor.Values[P.Connected]);
+        Assert.Null(monitor.Values[P.StutterCount]);
+        Assert.Null(monitor.Values[P.FrameTimeAverage]);
+    }
+
     [Fact]
     public void Publishes_drive_slots_in_letter_order_and_leaves_the_spare_slot_empty()
     {
