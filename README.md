@@ -33,9 +33,10 @@ the page opens in a SimHub session (*Check for updates when this page opens*, on
   automatic checks). When a newer version is out, it offers **Update**. The copy you had is kept as
   `DashTemplates\System Monitor_<date>_<time>.zip`, and SimHub shows the new dashboard at once. Only fonts it adds to
   `DashFonts` need a restart.
-- **Old copies:** the dashboard's block shows how many of those zips there are and their size. **Delete** moves them
-  all to the Recycle Bin; the installed dashboard stays. Only files named exactly `System Monitor_<date>_<time>.zip`
-  count, so other dashboards' zips are never touched.
+- **Backups:** the dashboard's block shows how many of those zips there are and their size. **Show** lists them,
+  newest first, with the version each holds, when it was made and its size. **Restore** puts one back (the dashboard you
+  have is kept as a backup first). **Delete** and **Delete all** move them to the Recycle Bin. The installed dashboard
+  stays. Only files named exactly `System Monitor_<date>_<time>.zip` count, so other dashboards' zips are never touched.
 - **Update channel:** *Stable* offers releases only. *Pre-release* also offers dev builds (`-dev.N`) of both.
 
 Version 1.0.0 has no updater: install 1.1.0 by hand once. Design: [ADR-0004](docs/adr/ADR-0004-update-plugin-and-dashboard-from-github-releases.md).

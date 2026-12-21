@@ -74,19 +74,39 @@ Option B, installed on the user's click. The owner chose it on 2026-12-10. The c
   that runs on every user's PC who clicks Install. Signing is a separate, deferred decision.
 - With a GitHub-API rate limit, a check fails with a message and the next check (an hour later at most) works.
 
-## Amendment (2026-12-21): deleting the dashboard's old copies
+## Amendment (2026-12-21): backups, restored or deleted from the page
 Every update keeps a zip of the dashboard it replaced, and SimHub's own import does the same, so they pile up in
-`DashTemplates` (the owner had 7 `System Monitor_<stamp>.zip`). The owner asked for a way to clear them from the page,
-the same as TruckSimulator's Trucker Information block.
+`DashTemplates` (the owner had 7 `System Monitor_<stamp>.zip`). The owner asked for a way to clear them from the page
+("please make a function to clear old dashboard too"), which 1.4.0 added as one row, *Old copies*. After TruckSimulator
+1.17.0 turned its row into a table with Restore ("backup versions show as a table instead and has action column to easy
+install too (delete all function still stays)"), the owner asked for the same here ("send the table to SystemInfo").
 
-- **What counts as an old copy:** a file in `DashTemplates` named exactly `System Monitor_<yyyyMMdd>_<HHmmss>.zip` or
-  `System Monitor_<yyyyMMdd>_<HHmmss>_<n>.zip` (the dashboard's name as is, `.zip` in any case). Other dashboards'
-  zips, look-alikes such as `System Monitor Test_<stamp>.zip`, and folders are left alone (Core
-  `Dashboards/DashboardBackups`).
-- **The page:** the installed System Monitor block has a row *Old copies* with their number and size ("None",
-  "1 zip, 1.3 MB", "7 zips, 9.0 MB") and **Delete** while there are any. The list is read again on every refresh of
-  the block and after Delete. Delete waits while the dashboard installs, because an install writes a new copy.
-- **Delete** moves every listed copy to the Recycle Bin (`Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile`,
-  `SendToRecycleBin`), without asking, so a copy deleted by mistake can be restored. A copy that cannot be moved is
-  kept; a line under the block says how many and why the first one failed. The installed dashboard is never touched.
-- **Nothing is automatic:** updates keep making copies, and nothing limits how many are kept.
+- **What counts as a backup:** a file in `DashTemplates` named exactly `System Monitor_<yyyyMMdd>_<HHmmss>.zip` or
+  `System Monitor_<yyyyMMdd>_<HHmmss>_<n>.zip`: the name in any case, a real date and time, `.zip` in any case. Other
+  dashboards' zips, look-alikes such as `System Monitor Test_<stamp>.zip`, and folders are left alone (Core
+  `Dashboards/DashboardBackups`). Its version is the `DashboardVersion` in the zip's own `System Monitor.djson.metadata`
+  ("unknown" without one).
+- **The page:** the installed System Monitor block has a row **Backups**: their number and size ("None",
+  "1 backup, 660 KB", "8 backups, 5.2 MB"), **Show** / **Hide** (setting `SystemMonitorBackupsShown`, hidden for a new
+  install) and **Delete all**. Shown, a table under the block's rows, newest first: Version (tagged " (the installed
+  version)"), Backed up (`21 Dec 2026 15:51`), Size, and **Restore** / **Delete** per row. Its first column is as wide
+  as the rows' label column. The rows' value column grows past 200 px when the row needs it.
+- **Restore** goes through the install's own steps (`DashboardUpdater.Restore`): the zip's files at its root are read
+  with the package's checks (plain paths, each once, size limits, the `.djson` present; `DashboardInstall.ReadBackup`),
+  without comparing versions, since a backup may hold the user's own edits. Then the install keeps the installed
+  dashboard as a new backup, puts the backup in place and adds its fonts. So a restore is undone by restoring that new
+  backup, and asks for no confirmation. It shares the install's stage (Installing, then Installed or InstallFailed, with
+  `DashboardStatus.Restored` set), so it never runs beside a check or an install. A linked folder or a zip no longer
+  there fails with a message. Its notice stays in the block, never on the bar, and a failed restore offers no Install
+  button. A check or an install clears `Restored`, and an install after a failed restore reads the channel. After an
+  older version is restored, the next check offers the newest again: nothing pins a version.
+- **Delete** (a row) and **Delete all** move zips to the Recycle Bin (`Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile`,
+  `SendToRecycleBin`), without asking, so a backup deleted by mistake can be restored. A zip that cannot be moved is
+  kept, and a line under the table says "Could not move K of N to the Recycle Bin: <first error>." The installed
+  dashboard is never touched.
+- Every backup button is greyed while a check, an install or a restore runs, because an install writes a new backup.
+  The zips are read again when the page opens, on each status change, after Delete, and when the page's 2 s presence
+  timer sees the dashboard change. The timer's other refreshes do not read them, because each zip is opened for its
+  version and a table built again under the mouse would lose a click on Restore. Reading a damaged zip's version leaves
+  it closed, so Delete can still move it.
+- **Nothing is automatic:** updates and restores keep making backups, and nothing limits how many are kept.
