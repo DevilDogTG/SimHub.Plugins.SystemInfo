@@ -14,6 +14,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Part of .NET Framework, never copied: its FileSystem.DeleteFile moves a file to the Recycle Bin. -->
+    <Reference Include="Microsoft.VisualBasic" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\DevDogs.SystemInfo.Core\DevDogs.SystemInfo.Core.csproj" />
   </ItemGroup>
 

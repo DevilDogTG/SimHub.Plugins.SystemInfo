@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Windows;
@@ -30,6 +31,8 @@ public partial class SettingsControl
     private readonly Func<bool> _claimAutoCheck;
     private readonly DispatcherTimer _presenceTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private DashboardPresence _presence = DashboardPresence.Missing;
+    private IReadOnlyList<DashboardBackup> _backups = [];
+    private string? _backupsNote;
     private bool _loading;
 
     private UpdateChannel Channel => _settings.UpdateChannel;
@@ -40,6 +43,7 @@ public partial class SettingsControl
         AutoCheckBox.IsChecked = _settings.CheckForUpdates;
         ChannelBox.SelectedIndex = _settings.UpdateChannel == UpdateChannel.PreRelease ? 1 : 0;
         _loading = false;
+        _backupsNote = null;
 
         if (_updater is not null) _updater.StatusChanged += OnStatusChanged;
         if (_dashboard is not null) _dashboard.StatusChanged += OnStatusChanged;
@@ -89,6 +93,24 @@ public partial class SettingsControl
     private void PluginInstall_Click(object sender, RoutedEventArgs e) => _ = _updater?.InstallAsync();
 
     private void DashInstall_Click(object sender, RoutedEventArgs e) => _ = _dashboard?.InstallAsync(Channel);
+
+    /// <summary>Moves the old copies the row lists to the Recycle Bin; one that cannot be moved is kept and named under the block.</summary>
+    private void DashBackupsDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (_dashboard is null || _dashboard.Status.Stage == UpdateStage.Installing) return;
+        var result = DashboardBackups.Delete(_backups, RecycleBin.Send);
+        _backupsNote = result.Failed == 0 ? null : BackupsNote(result);
+        if (_backupsNote is not null)
+            SimHub.Logging.Current.Warn("DevDogs System Info: " + _backupsNote);
+        RefreshDashboard();
+    }
+
+    private static string BackupsNote(DashboardBackupsDeleted result)
+    {
+        var total = result.Deleted + result.Failed;
+        return $"Could not move {result.Failed} of {total} old {(total == 1 ? "copy" : "copies")} to the Recycle Bin, "
+            + $"so {(result.Failed == 1 ? "it is" : "they are")} kept. {result.FirstError}";
+    }
 
     private void DashNotNow_Click(object sender, RoutedEventArgs e)
     {
@@ -189,6 +211,7 @@ public partial class SettingsControl
         Show(DashLinkedText, _presence.Kind == DashboardPresenceKind.Linked);
 
         var status = _dashboard.Status;
+        RefreshBackups(_presence.Kind == DashboardPresenceKind.Installed, status.Stage == UpdateStage.Installing);
         var current = DashboardNotice.IsCurrent(status, _presence);
         var text = current ? DashboardNotice.Text(status) : null;
         var installable = current && status.Stage is UpdateStage.Available or UpdateStage.InstallFailed
@@ -238,6 +261,23 @@ public partial class SettingsControl
         Show(DashBarRestartButton, restart);
         Show(DashBarLink, link);
         DashBarLinkText.Text = linkText;
+    }
+
+    /// <summary>
+    /// The installed block's "Old copies" row: the zips updates kept in DashTemplates, read again on every refresh (page
+    /// open, a status change, the presence timer) and after Delete. Delete waits while the dashboard installs, which
+    /// writes a new one.
+    /// </summary>
+    private void RefreshBackups(bool installed, bool installing)
+    {
+        _backups = installed && _dashboard is not null
+            ? DashboardBackups.Find(_dashboard.TemplatesFolder, _dashboard.Product)
+            : [];
+        if (_backups.Count == 0) _backupsNote = null;
+        DashBackupsText.Text = DashboardBackups.Summary(_backups);
+        Show(DashBackupsDeleteButton, _backups.Count > 0);
+        DashBackupsDeleteButton.IsEnabled = !installing;
+        Show(DashBackupsNote, installed ? _backupsNote : null);
     }
 
     private static bool IsBusy(UpdateStage? stage) => stage is UpdateStage.Checking or UpdateStage.Installing;
