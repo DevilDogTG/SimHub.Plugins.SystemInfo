@@ -73,3 +73,20 @@ Option B, installed on the user's click. The owner chose it on 2026-12-10. The c
 - The digest proves the download is undamaged, not who made it. Anyone with access to the GitHub account can ship code
   that runs on every user's PC who clicks Install. Signing is a separate, deferred decision.
 - With a GitHub-API rate limit, a check fails with a message and the next check (an hour later at most) works.
+
+## Amendment (2026-12-21): deleting the dashboard's old copies
+Every update keeps a zip of the dashboard it replaced, and SimHub's own import does the same, so they pile up in
+`DashTemplates` (the owner had 7 `System Monitor_<stamp>.zip`). The owner asked for a way to clear them from the page,
+the same as TruckSimulator's Trucker Information block.
+
+- **What counts as an old copy:** a file in `DashTemplates` named exactly `System Monitor_<yyyyMMdd>_<HHmmss>.zip` or
+  `System Monitor_<yyyyMMdd>_<HHmmss>_<n>.zip` (the dashboard's name as is, `.zip` in any case). Other dashboards'
+  zips, look-alikes such as `System Monitor Test_<stamp>.zip`, and folders are left alone (Core
+  `Dashboards/DashboardBackups`).
+- **The page:** the installed System Monitor block has a row *Old copies* with their number and size ("None",
+  "1 zip, 1.3 MB", "7 zips, 9.0 MB") and **Delete** while there are any. The list is read again on every refresh of
+  the block and after Delete. Delete waits while the dashboard installs, because an install writes a new copy.
+- **Delete** moves every listed copy to the Recycle Bin (`Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile`,
+  `SendToRecycleBin`), without asking, so a copy deleted by mistake can be restored. A copy that cannot be moved is
+  kept; a line under the block says how many and why the first one failed. The installed dashboard is never touched.
+- **Nothing is automatic:** updates keep making copies, and nothing limits how many are kept.
