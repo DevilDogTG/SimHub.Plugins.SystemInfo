@@ -25,6 +25,9 @@ public sealed class PluginSettings
     /// <summary>Offer to install the System Monitor dashboard when it is missing; "Not now" turns it off.</summary>
     public bool SuggestSystemMonitor { get; set; } = true;
 
+    /// <summary>Whether the System Monitor block shows its table of backups (docs/adr/ADR-0004, backups); hidden for a new install.</summary>
+    public bool SystemMonitorBackupsShown { get; set; }
+
     /// <summary>Whether the WATCHED PROCESSES section of the settings page is unfolded.</summary>
     public bool ProcessesSectionExpanded { get; set; } = true;
 

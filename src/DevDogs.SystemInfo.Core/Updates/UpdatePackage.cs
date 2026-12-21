@@ -90,13 +90,14 @@ public static class UpdatePackage
     /// <param name="entry">The entry.</param>
     /// <param name="name">Its name, for the message.</param>
     /// <param name="maxSize">The largest content accepted, in bytes.</param>
+    /// <param name="what">What the zip is, for the message: <c>package</c> or <c>backup</c>.</param>
     /// <returns>The content.</returns>
     /// <exception cref="UpdateException">The entry is larger.</exception>
-    internal static byte[] ReadEntry(ZipArchiveEntry entry, string name, long maxSize)
+    internal static byte[] ReadEntry(ZipArchiveEntry entry, string name, long maxSize, string what = "package")
     {
         if (entry.Length > maxSize)
         {
-            throw new UpdateException($"{name} in the package is larger than expected");
+            throw new UpdateException($"{name} in the {what} is larger than expected");
         }
 
         using var stream = entry.Open();
@@ -107,7 +108,7 @@ public static class UpdatePackage
         {
             if (content.Length + read > maxSize)
             {
-                throw new UpdateException($"{name} in the package is larger than expected");
+                throw new UpdateException($"{name} in the {what} is larger than expected");
             }
 
             content.Write(buffer, 0, read);
