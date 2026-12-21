@@ -16,6 +16,11 @@ public static class DashboardNotice
     /// <returns>The text.</returns>
     public static string? Text(DashboardStatus status)
     {
+        if (status.Restored is { } restored)
+        {
+            return RestoreText(status, restored);
+        }
+
         var name = status.Release is { } release ? UpdateNotice.Name(release) : "the dashboard";
         return status.Stage switch
         {
@@ -64,6 +69,28 @@ public static class DashboardNotice
     /// <returns><see langword="true"/> when a restart is needed.</returns>
     public static bool NeedsRestart(DashboardStatus status) =>
         status.Stage == UpdateStage.Installed && status.Result?.FontsAdded.Count > 0;
+
+    /// <summary>
+    /// The notice of a restore (docs/adr/ADR-0004, backups): shown only in the dashboard's block, where the user clicked
+    /// Restore, never on the bar.
+    /// </summary>
+    private static string? RestoreText(DashboardStatus status, DashboardBackup restored)
+    {
+        var held = restored.Version is { } version
+            ? (version.IsPreRelease ? "pre-release " : "version ") + version
+            : "the dashboard";
+        var from = "the backup of " + DashboardBackups.When(restored.Time);
+        return status.Stage switch
+        {
+            UpdateStage.Installing => $"Restoring {held} from {from}...",
+            UpdateStage.Installed => $"{UpdateNotice.Capitalised(held)} is restored from {from}, and SimHub shows it already."
+                + (status.Result?.Backup is not null ? " The one you had is kept as a backup." : "")
+                + (status.Result?.FontsAdded.Count > 0 ? " Restart SimHub to load the fonts it added." : "")
+                + (status.Result?.FontsError is { } fonts ? $" Some of its fonts could not be added ({fonts.TrimEnd('.')})." : ""),
+            UpdateStage.InstallFailed => $"Could not restore {from}: {UpdateNotice.Sentence(status.Error)}",
+            _ => null,
+        };
+    }
 
     private static string CannotInstall(DashboardStatus status) =>
         status.Release?.CannotInstallReason is { } reason
