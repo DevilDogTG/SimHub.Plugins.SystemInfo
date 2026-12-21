@@ -189,17 +189,28 @@
                       <ColumnDefinition Width="Auto" />
                       <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
+                    <!-- The value column grows past 200 px only when the old copies' summary and Delete need it. -->
                     <Grid VerticalAlignment="Top">
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="248" />
-                        <ColumnDefinition Width="200" />
+                        <ColumnDefinition Width="Auto" MinWidth="200" />
                       </Grid.ColumnDefinitions>
                       <Grid.RowDefinitions>
+                        <RowDefinition Height="40" />
                         <RowDefinition Height="40" />
                       </Grid.RowDefinitions>
                       <TextBlock VerticalAlignment="Center" Text="Update settings" />
                       <TextBlock Grid.Column="1" VerticalAlignment="Center" Opacity="0.7" Text="Same as System Info"
                                  ToolTip="Checked when System Info checks (when this page opens, or Check now), on its update channel. An update replaces the dashboard's folder in SimHub; the copy you had is kept as a zip next to it." />
+
+                      <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="Old copies"
+                                 ToolTip="Each update keeps the dashboard you had as a zip next to it in SimHub's DashTemplates folder. Delete moves them to the Recycle Bin; the installed dashboard stays." />
+                      <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                                  ToolTip="Each update keeps the dashboard you had as a zip next to it in SimHub's DashTemplates folder. Delete moves them to the Recycle Bin; the installed dashboard stays.">
+                        <TextBlock x:Name="DashBackupsText" VerticalAlignment="Center" Opacity="0.7" Text="None" />
+                        <styles:SHButtonSecondary x:Name="DashBackupsDeleteButton" Content="Delete" MinWidth="90" Margin="16,0,0,0"
+                                                  Visibility="Collapsed" Click="DashBackupsDelete_Click" />
+                      </StackPanel>
                     </Grid>
                     <StackPanel x:Name="DashNoticePanel" Grid.Column="1" Margin="24,0,0,0" VerticalAlignment="Center">
                       <TextBlock x:Name="DashNotice" TextWrapping="Wrap" />
@@ -214,6 +225,9 @@
                       </WrapPanel>
                     </StackPanel>
                   </Grid>
+
+                  <!-- Why some old copies could not be deleted; under the installed block until the next Delete. -->
+                  <TextBlock x:Name="DashBackupsNote" Margin="0,4,0,0" TextWrapping="Wrap" Opacity="0.7" Visibility="Collapsed" />
 
                   <StackPanel x:Name="DashCardPanel">
                     <TextBlock x:Name="DashCardText" TextWrapping="Wrap" />
